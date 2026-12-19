@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Placements · bot de trading</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --fond:#0b0f17; --carte:#121826; --trait:#243045; --texte:#e8edf5; --doux:#8f9aad; --bon:#4ade9b; --mauvais:#ff5a6e; --accent:#62d6f2; --or:#f5c542; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--fond); color:var(--texte); font:14px/1.45 "Segoe UI",system-ui,sans-serif; }
+header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:14px 20px; border-bottom:1px solid var(--trait); }
+header h1 { font-size:18px; margin:0 12px 0 0; font-weight:600; }
+header a { color:var(--doux); text-decoration:none; border:1px solid var(--trait); padding:3px 10px; border-radius:99px; }
+main { padding:16px 20px; display:grid; gap:14px; }
+.cartes { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+.carte { background:var(--carte); border:1px solid var(--trait); border-radius:10px; padding:10px 14px; }
+.carte .v { font-size:22px; font-weight:600; } .carte .n { color:var(--doux); font-size:12px; }
+section { background:var(--carte); border:1px solid var(--trait); border-radius:10px; padding:14px 16px; }
+section h2 { font-size:15px; margin:0 0 4px; font-weight:600; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.legende { color:var(--doux); font-size:12px; margin-bottom:8px; } .legende i { display:inline-block; width:18px; height:3px; vertical-align:middle; margin:0 4px 0 10px; }
+canvas { width:100%; display:block; cursor:crosshair; }
+.bon { color:var(--bon); } .mauvais { color:var(--mauvais); } .doux { color:var(--doux); }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+td, th { text-align:left; padding:6px; border-bottom:1px solid var(--trait); } th { color:var(--doux); font-weight:500; }
+tbody tr { cursor:pointer; } tbody tr:hover { background:#1a2235; }
+select, button { font:inherit; background:#1b2335; color:var(--texte); border:1px solid var(--trait); border-radius:6px; padding:3px 8px; }
+button.choisi { border-color:var(--accent); color:var(--accent); }
+.info { color:var(--doux); font-style:italic; }
+#bulle { position:fixed; pointer-events:none; background:#000c; border:1px solid var(--trait); border-radius:6px; padding:6px 9px; font-size:12px; display:none; white-space:pre; z-index:9; }
+</style>
+</head>
+<body data-jeton="__JETON__">
+<header>
+  <h1>Placements du bot</h1>
+  <span id="maj" class="doux"></span>
+  <span style="flex:1"></span>
+  <a href="/controle">Tableau de contrôle</a><a href="/">Ville 3D</a>
+</header>
+<main>
+  <div class="cartes" id="cartes"></div>
+  <section>
+    <h2>Courbe du capital (argent fictif)</h2>
+    <div class="legende"><i style="background:var(--bon)"></i>capital du bot <i style="background:var(--or)"></i>si on avait acheté du BTC et gardé <i style="background:var(--doux)"></i>capital de départ</div>
+    <canvas id="capital" height="260"></canvas>
+    <div id="capital-info" class="info"></div>
+  </section>
+  <section>
+    <h2>Prix et décisions
+      <select id="crypto"></select>
+      <span id="periodes"></span>
+    </h2>
+    <div class="legende">● gris : débat « attendre » · ● vert : achat proposé · ● orange : sortie · ▲ entrée d'un placement · ▼ sortie (vert gagnant, rouge perdant) · lignes : entrée / stop / objectif d'un placement ouvert</div>
+    <canvas id="prix" height="320"></canvas>
+  </section>
+  <section>
+    <h2>Tous les placements</h2>
+    <div id="liste"></div>
+  </section>
+</main>
+<div id="bulle"></div>
+<script src="/fichiers/placements.js"></script>
+</body>
+</html>

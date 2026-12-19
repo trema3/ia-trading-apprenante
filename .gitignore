@@ -1,0 +1,24 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+
+# Données personnelles et produites par le bot (jamais publiées)
+donnees/
+journaux/
+rapports/
+sauvegardes-bot/
+signaux/
+videos/
+skills/
+*.db
+*.sqlite
+*.sqlite-*
+A FAIRE - IMPORTANT.md
+config.json.bak
+
+# Secrets
+.env
+*.pem
+*.key
+PUBLIER-A-LIRE.md

@@ -1,0 +1,2 @@
+# Colle ici un lien de vidéo par ligne (YouTube, X, Reddit, forum...).
+# L'orchestrateur les analyse une seule fois. Les lignes qui commencent par # sont ignorées.

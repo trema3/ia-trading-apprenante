@@ -1,0 +1,7 @@
+# Ministral 3 3B (Mistral AI, poids ouverts) : la version RAPIDE pour les débats.
+# Il tient entièrement dans la carte graphique (RTX 4050, 6 Go), donc il répond en quelques secondes.
+# Création (une fois, après « ollama pull ministral-3:3b ») :
+#   ollama create ministral-rapide -f Modelfile-ministral-rapide
+FROM ministral-3:3b
+PARAMETER num_ctx 10240
+PARAMETER temperature 0.5

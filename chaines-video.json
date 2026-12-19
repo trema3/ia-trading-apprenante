@@ -1,0 +1,151 @@
+{
+ "valide_par_utilisateur_le": "2026-11-12",
+ "note": "Liste VALIDÉE par l'utilisateur. channel_id à retrouver (page de la chaîne) puis flux RSS https://www.youtube.com/feeds/videos.xml?channel_id=... à tester ; une chaîne introuvable est signalée, jamais remplacée par une autre.",
+ "chaines": [
+  {
+   "nom": "VideoBourse",
+   "langue": "fr",
+   "theme": "bourse",
+   "origine": "proposée par Claude",
+   "channel_id": "UCuiC97hoclu18my5464vkOA",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "VideoBourse",
+   "verifie_le": "2026-11-12T18:13:45+00:00"
+  },
+  {
+   "nom": "Finary",
+   "langue": "fr",
+   "theme": "bourse long terme",
+   "origine": "proposée par Claude",
+   "channel_id": "UCRCCAnVyzDTcqNYh0pDcq7Q",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Finary",
+   "verifie_le": "2026-11-12T18:13:46+00:00"
+  },
+  {
+   "nom": "Thami Kabbaj",
+   "langue": "fr",
+   "theme": "trading, bourse, crypto",
+   "origine": "proposée par Claude",
+   "channel_id": "UCUfXGbq1NnA-DogpIFQpWtw",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Thami Kabbaj",
+   "verifie_le": "2026-11-12T18:13:47+00:00"
+  },
+  {
+   "nom": "Cryptoast",
+   "langue": "fr",
+   "theme": "crypto",
+   "origine": "proposée par Claude",
+   "channel_id": "UCKrn091jLWw-bDr9mFDbCfg",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Cryptoast Academy",
+   "verifie_le": "2026-11-12T18:13:22+00:00",
+   "note": "« Cryptoast Academy » confirmée par l'utilisateur le 12/11/2026"
+  },
+  {
+   "nom": "Crypto et Bourse pour tous",
+   "langue": "fr",
+   "theme": "crypto, bourse",
+   "origine": "donnée par l'utilisateur",
+   "channel_id": "UC5bThRPUlQ51V3RhSYZ8vBw",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Crypto et Bourse pour tous",
+   "verifie_le": "2026-11-12T18:13:48+00:00"
+  },
+  {
+   "nom": "Merov Crypto",
+   "langue": "fr",
+   "theme": "crypto",
+   "origine": "donnée par l'utilisateur",
+   "channel_id": "UCh5c8Tl4tBn6JIA_qoKaSEA",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Merov Crypto",
+   "verifie_le": "2026-11-12T18:13:49+00:00"
+  },
+  {
+   "nom": "Roro Crypto InvestX",
+   "langue": "fr",
+   "theme": "crypto",
+   "origine": "donnée par l'utilisateur (nom exact à vérifier : « roro-crytpto-investX »)",
+   "channel_id": "UCMTAsdGtWaKrmjsoZkRykMA",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Roro Crypto - InvestX",
+   "verifie_le": "2026-11-12T18:13:49+00:00"
+  },
+  {
+   "nom": "Zarch",
+   "langue": "fr",
+   "theme": "crypto (à vérifier)",
+   "origine": "donnée par l'utilisateur",
+   "channel_id": "UCIZFaxuMx96Rsq09fVMP6yA",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Zarch",
+   "verifie_le": "2026-11-12T18:13:50+00:00"
+  },
+  {
+   "nom": "Charlie Seddine",
+   "langue": "fr",
+   "theme": "crypto, bourse (à vérifier)",
+   "origine": "donnée par l'utilisateur",
+   "channel_id": "UCbY3Z0SXPJkuhrPMNvhKGHw",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Charlie Seddine",
+   "verifie_le": "2026-11-12T18:13:51+00:00"
+  },
+  {
+   "nom": "Coin Bureau",
+   "langue": "en",
+   "theme": "crypto",
+   "origine": "proposée par Claude",
+   "channel_id": "UCqK_GSMbpiV8spgD3ZGloSw",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Coin Bureau",
+   "verifie_le": "2026-11-12T18:13:52+00:00"
+  },
+  {
+   "nom": "Benjamin Cowen",
+   "langue": "en",
+   "theme": "crypto, cycles",
+   "origine": "proposée par Claude",
+   "channel_id": "UCRvqjQPSeaWn-uEx-w0XOIg",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Benjamin Cowen",
+   "verifie_le": "2026-11-12T18:13:30+00:00"
+  },
+  {
+   "nom": "Bankless",
+   "langue": "en",
+   "theme": "Ethereum",
+   "origine": "proposée par Claude",
+   "channel_id": "UCAl9Ld79qaZxp9JzEOwd3aA",
+   "statut": "identifiee",
+   "candidat": null,
+   "titre_trouve": "Bankless",
+   "verifie_le": "2026-11-12T18:13:52+00:00"
+  },
+  {
+   "nom": "Alpha Trends (Brian Shannon)",
+   "langue": "en",
+   "theme": "actions US",
+   "origine": "proposée par Claude",
+   "channel_id": "UCfD3rq06LaA8wc3s2m3LwRQ",
+   "statut": "identifiee",
+   "candidat": "UCfD3rq06LaA8wc3s2m3LwRQ",
+   "titre_trouve": "Brian Shannon",
+   "verifie_le": "2026-11-12T18:14:20+00:00",
+   "note": "validé par Claude le 12/11 : chaîne de Brian Shannon, auteur d'Alpha Trends, nommé dans le choix de l'utilisateur"
+  }
+ ]
+}

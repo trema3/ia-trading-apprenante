@@ -1,0 +1,8 @@
+# Bibliothèques Python de l'orchestrateur (toutes gratuites et libres). Versions vérifiées le 12/11/2026.
+# Installées par « Installer la boucle des IA.bat » si l'environnement .venv n'existe pas.
+websockets==17.4
+sqlite-vec==0.1.9
+numpy==2.5.4
+pillow==13.0.0
+yt-dlp==2026.10.26
+imageio-ffmpeg==0.8.1

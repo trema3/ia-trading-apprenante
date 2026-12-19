@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orchestrateur · Tableau de bord</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/fichiers/style.css">
+<link rel="stylesheet" href="/fichiers/tableau.css">
+<script type="importmap" nonce="__NONCE__">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body data-jeton="__JETON__" data-vue="tableau">
+
+<!-- =================================================================== TABLEAU DE BORD (vue principale) -->
+<div id="vue-tableau" class="tb">
+  <header class="tb-entete">
+    <div class="tb-marque">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 2 28 9v14L16 30 4 23V9z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 19l4.5-5 3.5 3 6-7" fill="none" stroke="#338ced" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>Orchestrateur</b><span>Bot de trading crypto</span></div>
+    </div>
+    <nav class="tb-nav" aria-label="Vues">
+      <a href="#" class="actif" aria-current="page">Tableau de bord</a>
+      <a href="#ville">Ville 3D</a>
+      <a href="/placements">Placements</a>
+      <a href="/controle">Contrôle</a>
+    </nav>
+    <div class="tb-statuts">
+      <span id="pill-bot" class="pill"><i></i><span>…</span></span>
+      <span id="pill-mode" class="pill badge">…</span>
+      <span id="pill-flux" class="pill" title="Flux de prix en direct (Binance)"><i></i><span>Direct</span></span>
+      <time id="horloge" class="horloge">--:--:--</time>
+    </div>
+  </header>
+
+  <div id="alerte-ordres" class="bandeau cache"></div>
+
+  <main class="tb-grille">
+    <!-- tuiles de chiffres -->
+    <section class="tuile t-etat" aria-label="État du bot">
+      <h3>État du bot</h3>
+      <div class="gros" id="k-etat">—</div>
+      <div class="sous" id="k-etat-sous">&nbsp;</div>
+      <div class="actions">
+        <button id="b-debat" class="btn primaire" type="button">Lancer un débat</button>
+        <button id="b-pause" class="btn" type="button">Pause</button>
+        <button id="b-relancer" class="btn" type="button" title="Coupe puis relance le bot, OmniRoute et l'IA locale">⟳ Tout relancer</button>
+        <button id="b-arreter" class="btn danger" type="button" title="Coupe le bot, OmniRoute et l'IA locale">■ Tout arrêter</button>
+      </div>
+    </section>
+    <section class="tuile" aria-label="Prochain débat">
+      <h3>Prochain débat</h3>
+      <div class="gros mono" id="k-prochain">—</div>
+      <div class="jauge-fine"><i id="k-prochain-barre"></i></div>
+      <div class="sous" id="k-prochain-sous">&nbsp;</div>
+    </section>
+    <section class="tuile" aria-label="Dernier débat">
+      <h3>Dernier débat</h3>
+      <div class="gros" id="k-dernier">—</div>
+      <div class="sous" id="k-dernier-sous">&nbsp;</div>
+    </section>
+    <section class="tuile" aria-label="Capital">
+      <h3>Capital <em>argent fictif</em></h3>
+      <div class="gros mono" id="k-capital">—</div>
+      <div class="sous" id="k-capital-sous">&nbsp;</div>
+    </section>
+    <section class="tuile" aria-label="Peur et avidité">
+      <h3>Peur &amp; avidité <em>marché crypto</em></h3>
+      <div class="gros mono" id="k-peur">—</div>
+      <div class="echelle-peur"><i id="k-peur-curseur"></i></div>
+      <div class="sous" id="k-peur-sous">&nbsp;</div>
+    </section>
+
+    <!-- marchés -->
+    <section class="carte c-marches" aria-label="Cryptos suivies">
+      <div class="carte-tete"><h2>Marchés suivis</h2><span class="meta" id="marches-meta">24 h · bougies de 15 min</span></div>
+      <div class="marches" id="marches"></div>
+    </section>
+
+    <!-- capital -->
+    <section class="carte c-capital" aria-label="Capital et placements">
+      <div class="carte-tete">
+        <h2>Capital et placements</h2>
+        <div class="legende">
+          <span><i class="s1"></i>Bot (argent fictif)</span>
+          <span><i class="s2"></i>Acheter et garder</span>
+        </div>
+      </div>
+      <div class="graphe" id="g-capital"></div>
+      <div class="stats-ligne" id="capital-stats"></div>
+      <details class="vue-table"><summary>Voir les chiffres en tableau</summary><div id="capital-table"></div></details>
+    </section>
+
+    <!-- verdict -->
+    <section class="carte c-verdict" aria-label="Dernier verdict">
+      <div class="carte-tete"><h2>Dernier verdict</h2><span class="meta" id="verdict-meta"></span></div>
+      <div id="verdict"><div class="squelette" style="height:260px"></div></div>
+    </section>
+
+    <!-- ordres / IA / erreurs -->
+    <section class="carte c-ordres" aria-label="Ordres Testnet récents">
+      <div class="carte-tete"><h2>Ordres Testnet récents</h2><span class="meta" id="ordres-meta"></span></div>
+      <div id="ordres"></div>
+    </section>
+    <section class="carte c-ia" aria-label="Santé des IA">
+      <div class="carte-tete"><h2>Santé des IA</h2><span class="meta" id="ia-meta"></span></div>
+      <div id="ia"></div>
+    </section>
+    <section class="carte c-erreurs" aria-label="Erreurs récentes">
+      <div class="carte-tete"><h2>Erreurs récentes</h2><span class="meta" id="erreurs-meta"></span></div>
+      <ol id="erreurs" class="liste-evt"></ol>
+    </section>
+
+    <!-- historique / agents -->
+    <section class="carte c-debats" aria-label="Derniers débats">
+      <div class="carte-tete"><h2>Derniers débats</h2><span class="meta" id="debats-meta"></span></div>
+      <div id="debats"></div>
+    </section>
+    <section class="carte c-agents" aria-label="Agents">
+      <div class="carte-tete"><h2>Agents en ce moment</h2><span class="meta">en direct</span></div>
+      <div id="agents" class="agents"></div>
+      <h4 class="inter">Fil en direct</h4>
+      <ol id="fil" class="liste-evt fil"></ol>
+    </section>
+  </main>
+  <footer class="tb-pied">Argent fictif et Binance Testnet uniquement · aucun ordre réel n'est envoyé sans ton clic · <span id="maj">—</span></footer>
+  <div id="tb-toasts" class="tb-toasts" aria-live="polite"></div>
+</div>
+
+<!-- =================================================================== VILLE 3D (vue vitrine, chargée à la demande) -->
+<div id="vue-ville">
+<div id="scene"></div>
+
+<header id="barre">
+  <a class="retour" href="#" title="Revenir au tableau de bord">← Tableau</a>
+  <div class="titre">Ville des agents <span class="sous">argent fictif · aucun ordre envoyé</span></div>
+  <div class="marche">
+    <span id="symbole">BTCUSDT</span>
+    <span id="prix">—</span>
+    <span id="var" class="var">—</span>
+    <span id="flux-pastille" class="pastille" title="Flux temps réel Binance"></span>
+  </div>
+  <button id="btn-menu" title="Commandes" aria-label="Ouvrir les commandes">☰</button>
+  <div class="commandes">
+    <label class="mode">Mode
+      <select id="mode">
+        <option value="auto">auto</option>
+        <option value="economie">économie</option>
+        <option value="equilibre">équilibré</option>
+        <option value="qualite">qualité</option>
+      </select>
+    </label>
+    <button id="btn-debat" class="principal">Débat maintenant</button>
+    <button id="btn-analyser">Analyser…</button>
+    <button id="btn-evaluer">Évaluer</button>
+    <button id="btn-rejouer" title="Refaire le débat à des dates passées et comparer avec la suite">Rejouer le passé</button>
+    <button id="btn-pause">Pause</button>
+    <button id="btn-visite" title="Caméra cinéma : survol lent et automatique">Caméra cinéma</button>
+  </div>
+  <div id="etat-orchestrateur" class="etat">connexion…</div>
+</header>
+
+<aside id="direct">
+  <div class="onglets">
+    <button class="onglet actif" data-onglet="evenements">En direct</button>
+    <button class="onglet" data-onglet="historique">Historique</button>
+    <button class="onglet" data-onglet="propositions">Propositions</button>
+    <button class="onglet" data-onglet="modeles">Modèles</button>
+    <button class="onglet" data-onglet="journal">Journal</button>
+    <button class="onglet" data-onglet="projet">Projet</button>
+    <button class="onglet" data-onglet="schema">Schéma</button>
+    <button id="replier" title="Replier">⟩</button>
+  </div>
+  <ol id="liste-evenements" class="flux-liste"></ol>
+  <div id="liste-historique" class="flux-liste cache"></div>
+  <div id="liste-propositions" class="flux-liste cache"></div>
+  <div id="liste-modeles" class="flux-liste cache"></div>
+  <ol id="liste-journal" class="flux-liste cache"></ol>
+  <div id="liste-projet" class="flux-liste cache"></div>
+  <div id="liste-schema" class="flux-liste cache"></div>
+</aside>
+
+<aside id="details" class="cache">
+  <button id="fermer-details" title="Fermer">✕</button>
+  <div id="contenu-details"></div>
+</aside>
+
+<div id="legende">
+  <b>Tours des fournisseurs d'IA</b>
+  <span><i style="background:#4ade80"></i>répond</span>
+  <span><i style="background:#94a3b8"></i>clé présente</span>
+  <span><i style="background:#38bdf8"></i>gratuit sans clé</span>
+  <span><i style="background:#f59e0b"></i>saturé / en pause</span>
+  <span><i style="background:#ef4444"></i>clé refusée</span>
+  <span><i style="background:#d946ef"></i>sans crédit (payant)</span>
+  <span><i style="background:#334155"></i>pas de clé</span>
+  <em>Clique sur un bâtiment ou un agent.</em>
+</div>
+
+<div id="dialogue" class="cache">
+  <div class="boite">
+    <h3>Analyser une vidéo</h3>
+    <p>Colle un lien (YouTube, X, Reddit, forum…), ou analyse ton écran.</p>
+    <input id="lien" type="url" placeholder="https://…" maxlength="500">
+    <div class="ligne">
+      <button id="dlg-ok" class="principal">Analyser le lien</button>
+      <button id="dlg-ecran">Analyser mon écran</button>
+      <button id="dlg-annuler">Annuler</button>
+    </div>
+    <p class="petit">L'image ou la vidéo est envoyée à Gemini (offre gratuite de Google).</p>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<div id="chargement">Construction de la ville…</div>
+
+<div id="lecteur" class="cache" role="dialog" aria-modal="true"></div>
+</div>
+
+<script type="module" src="/fichiers/tableau.js"></script>
+</body>
+</html>

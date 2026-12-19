@@ -1,0 +1,7 @@
+# Ministral 3 8B (Mistral AI, poids ouverts) réglé pour les débats de l'orchestrateur.
+# Création (une fois, après « ollama pull ministral-3:8b ») :
+#   ollama create ministral-debat -f Modelfile-ministral-debat
+# Mémoire de travail portée à 12 288 tokens : un dossier de débat en fait 6 000 à 8 000.
+FROM ministral-3:8b
+PARAMETER num_ctx 12288
+PARAMETER temperature 0.5

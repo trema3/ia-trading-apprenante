@@ -1,0 +1,404 @@
+{
+  "omniroute": "http://127.0.0.1:20128/v1",
+  "symbole": "BTCUSDT",
+  "mode": "economie",
+  "_aide_mode": "economie | equilibre | qualite | auto. En auto : économie pour les débats de routine, équilibré quand le marché bouge fort, et un juge d'appel du niveau « fort » avant tout signal d'achat.",
+  "cycle_minutes": 15,
+  "declencheur_mouvement_pct": 1.5,
+  "declencheur_fenetre_minutes": 15,
+  "pause_min_entre_cycles_minutes": 10,
+  "evaluation_minutes": 15,
+  "_aide_niveaux": "Mis à jour le 17/12/2026 (étape 3) après test de chaque modèle : Groq en tête (clé gratuite que l'utilisateur créera ; sautée tant qu'elle manque), puis OVH sans clé (rapide, 2 req/min/modèle), NVIDIA Nemotron, Gemini, Z.ai GLM-4.5-flash (lent). Retirés : DeepSeek, Cerebras, Cohere (pas de clé dans OmniRoute), NVIDIA DeepSeek/GLM-5.3 (modèle arrêté ou trop lent), Gemini 3.6 (trop lent). Le modèle local n'est jamais dans « standard » ni « fort » : jamais avocat ni juge. 18/12/2026 soir : ajout de Cohere (Command A, Command A Reasoning, Command R+, Command R7B) et d'OpenRouter (Nemotron 3 Ultra et 3.5 Lightning « free »), clés créées par l'utilisateur ; tous testés OK en 0,3 à 1,3 s. Cerebras écarté (payant). 18/12/2026 soir : ajout de Cloudflare Workers AI (GPT-OSS 120B/20B, Llama 3.3 70B, Llama 4 Scout, Qwen 3.8 27B, Mistral Small 3.1), testés OK en 0,2 à 3,8 s. ATTENTION : un modèle retiré (410) met tout le fournisseur en pause 24 h dans OmniRoute → n'ajouter que des modèles testés. Ollama Cloud écarté (402 : payant par l'API). 18/12/2026 nuit (analyse) : listes réordonnées en ALTERNANT les fournisseurs, les plus rapides et fiables d'abord (Groq, Cohere, Cloudflare, Gemini, NVIDIA, OpenRouter, Z.ai, OVH en dernier) : les nouveaux fournisseurs étaient en fin de liste et presque jamais essayés.",
+  "niveaux": {
+    "fort": [
+      "groq/openai/gpt-oss-120b",
+      "cohere/command-a-03-2025",
+      "cloudflare-ai/@cf/openai/gpt-oss-120b",
+      "gemini/gemini-3.6-flash",
+      "nvidia/moonshotai/kimi-k3.1-pro",
+      "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "zai/glm-4.7-flash",
+      "ovh/DeepSeek-V4.1-Flash-1017",
+      "cohere/command-a-reasoning-08-2025",
+      "gemini/gemini-3-flash-preview",
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "zai/glm-4.5-flash",
+      "ovh/Qwen3.5-397B-A17B",
+      "gemini/gemini-3.7-flash",
+      "nvidia/stepfun-ai/step-5-preview",
+      "ovh/gpt-oss-120b",
+      "nvidia/minimaxai/minimax-m3.1-flash",
+      "nvidia/z-ai/glm-5.3-flash",
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.1-flash-lite",
+      "auto"
+    ],
+    "standard": [
+      "groq/openai/gpt-oss-20b",
+      "cohere/command-a-03-2025",
+      "cloudflare-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "gemini/gemini-3.6-flash",
+      "nvidia/minimaxai/minimax-m3.1-flash",
+      "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "zai/glm-4.7-flash",
+      "ovh/Meta-Llama-3_3-70B-Instruct",
+      "cohere/command-r-plus-08-2024",
+      "cloudflare-ai/@cf/qwen/qwen3.8-27b",
+      "gemini/gemma-4-31b-it",
+      "nvidia/qwen/qwen4-35b-a3b",
+      "zai/glm-4.5-flash",
+      "ovh/DeepSeek-V4.1-Flash-1017",
+      "nvidia/moonshotai/kimi-k3.1-pro",
+      "ovh/Qwen3.6-27B",
+      "nvidia/stepfun-ai/step-5-preview",
+      "ovh/gemma-4-26b-a4b",
+      "nvidia/thinkingmachines/inkling-2-small",
+      "ovh/qwen3.6-35b-a3b",
+      "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+      "ovh/gpt-oss-120b",
+      "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.1-flash-lite",
+      "auto"
+    ],
+    "rapide": [
+      "groq/qwen/qwen3.8-27b",
+      "cohere/command-r7b-12-2024",
+      "cloudflare-ai/@cf/meta/llama-4-scout-17b-16e-instruct",
+      "gemini/gemini-3.1-flash-lite",
+      "nvidia/qwen/qwen4-35b-a3b",
+      "openrouter/nvidia/nemotron-3.5-lightning:free",
+      "zai/glm-4.5-flash",
+      "ovh/Mistral-Small-3.2-24B-Instruct-2506",
+      "cloudflare-ai/@cf/openai/gpt-oss-20b",
+      "gemini/gemini-3.5-flash-lite",
+      "nvidia/nvidia/nemotron-3.5-bolt-e4b",
+      "ovh/nemotron3-nano-30b",
+      "cloudflare-ai/@cf/mistralai/mistral-small-3.1-24b-instruct",
+      "nvidia/minimaxai/minimax-m3.1-flash",
+      "ovh/Meta-Llama-3_3-70B-Instruct",
+      "nvidia/thinkingmachines/inkling-2-mini",
+      "ovh/Qwen3.8-27B",
+      "nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "ovh/gpt-oss-20b",
+      "auto",
+      "local/ministral-rapide",
+      "local/mon-ia-rapide"
+    ],
+    "vision": [
+      "gemini/gemini-3-flash-preview",
+      "ovh/qwen3-vl-30b-a3b",
+      "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "gemini/gemini-3.6-flash",
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.1-flash-lite",
+      "nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "local/ministral-rapide"
+    ],
+    "vision_eco": [
+      "ovh/qwen3-vl-30b-a3b",
+      "gemini/gemini-3.5-flash-lite",
+      "gemini/gemini-3.1-flash-lite",
+      "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "gemini/gemini-3-flash-preview",
+      "nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "local/ministral-rapide"
+    ],
+    "local_d_abord": [
+      "local/ministral-rapide",
+      "local/mon-ia-rapide",
+      "groq/qwen/qwen3.8-27b",
+      "cohere/command-r7b-12-2024",
+      "cloudflare-ai/@cf/meta/llama-4-scout-17b-16e-instruct",
+      "gemini/gemini-3.1-flash-lite",
+      "nvidia/qwen/qwen4-35b-a3b",
+      "openrouter/nvidia/nemotron-3.5-lightning:free",
+      "zai/glm-4.5-flash",
+      "ovh/Mistral-Small-3.2-24B-Instruct-2506",
+      "cloudflare-ai/@cf/openai/gpt-oss-20b",
+      "gemini/gemini-3.5-flash-lite",
+      "nvidia/nvidia/nemotron-3.5-bolt-e4b",
+      "ovh/nemotron3-nano-30b",
+      "nvidia/minimaxai/minimax-m3.1-flash",
+      "ovh/Meta-Llama-3_3-70B-Instruct",
+      "nvidia/thinkingmachines/inkling-2-mini",
+      "ovh/Qwen3.8-27B",
+      "nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "ovh/gpt-oss-20b",
+      "auto"
+    ]
+  },
+  "modes": {
+    "economie": {
+      "analyste": "vision_eco",
+      "analyste_news": "local_d_abord",
+      "autopsie": "standard",
+      "haussier": "rapide",
+      "baissier": "rapide",
+      "juge": "standard",
+      "appel": "fort",
+      "filtre_video": "local_d_abord"
+    },
+    "equilibre": {
+      "analyste": "vision",
+      "analyste_news": "local_d_abord",
+      "autopsie": "standard",
+      "haussier": "standard",
+      "baissier": "standard",
+      "juge": "fort",
+      "appel": "fort",
+      "filtre_video": "local_d_abord"
+    },
+    "qualite": {
+      "analyste": "vision",
+      "analyste_news": "local_d_abord",
+      "autopsie": "standard",
+      "haussier": "fort",
+      "baissier": "fort",
+      "juge": "fort",
+      "appel": "fort",
+      "filtre_video": "local_d_abord"
+    }
+  },
+  "_aide_capacite": "Tokens gratuits par mois connus pour chaque fournisseur (catalogue OmniRoute). Gemini, Groq et Cerebras ne publient pas de total mensuel : ils limitent par minute et par jour. Mistral retiré le 10/11/2026 : son plan Free n'active plus les clés API (seulement Pro ou Pay-as-you-go, payants).",
+  "capacite_gratuite_tokens_mois": {
+    "sambanova": 6000000,
+    "cohere": 1000000,
+    "openrouter": 1000000
+  },
+  "modeles": {
+    "embeddings": "local/nomic-embed-text"
+  },
+  "capital_fictif_usdt": 10000,
+  "risque_par_signal_pct": 1.0,
+  "position_max_pct_capital": 25,
+  "confiance_min": 0.6,
+  "ratio_gain_risque_min": 1.5,
+  "validite_entree_heures": 2,
+  "horizon_max_heures": 72,
+  "frais_pct": 0.1,
+  "video": {
+    "images_par_video": 8,
+    "largeur_images": 768,
+    "transcription_max_caracteres": 40000,
+    "audio_max_minutes": 10,
+    "duree_max_minutes": 120,
+    "transcription_son_modele": "groq/whisper-large-v3-turbo"
+  },
+  "capture_ecran": {
+    "active": false,
+    "minutes": 15,
+    "zone": null
+  },
+  "evaluation_analyses_heures_par_defaut": 24,
+  "_aide_modeles_lents": "Modèles qui prennent plusieurs minutes par réponse : toujours essayés en dernier, quel que soit le rôle.",
+  "modeles_lents": [
+    "gemini/gemini-3.7-flash",
+    "nvidia/moonshotai/kimi-k3.1-pro",
+    "nvidia/z-ai/glm-5.3-flash",
+    "zai/glm-4.5-flash"
+  ],
+  "_aide_juges_exclus": "Modèles trop petits pour trancher : le juge ne les prend qu'en tout dernier recours.",
+  "juges_exclus": [
+    "local/ministral-rapide",
+    "local/mon-ia-rapide",
+    "auto"
+  ],
+  "skills": {
+    "actif": true,
+    "ttl_minutes": 60,
+    "sec_user_agent": "Projet personnel votre-email@exemple.com"
+  },
+  "seuil_fiabilite_reel": {
+    "decide_le": "2026-12-17",
+    "signaux_termines_min": 100,
+    "jours_min": 180,
+    "gain_net_apres_frais_min_usdt": 0.0,
+    "perte_max_pct_capital": 10.0,
+    "taux_reussite_min_pct": 45.0,
+    "note": "choix de l'utilisateur (Prudent, relevé le 17/12/2026 à 100 signaux et 6 mois) ; condition NÉCESSAIRE avant que l'utilisateur puisse activer le réel, chaque ordre restant validé par son clic ; s'y ajoutent PSR ≥ 95 % et PSR dégonflé ≥ 95 %"
+  },
+  "_aide_regime": "Étape 5 (17/12/2026, Q10) : seuils de l'état du marché. Une seule vérification sur 6 mois de BTC sera notée (compteur d'essais, étape 9), puis figés. Le régime étiquette, il ne décide jamais seul.",
+  "regime": {
+    "adx_tendance": 22,
+    "adx_plat": 18,
+    "adx_hausse_bougies": 3,
+    "ker_tendance": 0.3,
+    "ker_plat": 0.2,
+    "vol_haute": 85,
+    "vol_retour": 80,
+    "confirmation": 2,
+    "fenetre_volatilite": 500,
+    "historique_etats": 48,
+    "adx_fort": 40
+  },
+  "_aide_memoire_classee": "Étape 6 (17/12/2026). Poids du rappel (récence, pertinence, importance) : 1/1/1, à régler SEULEMENT après 200 signaux, jamais en direct. fusion_active : fusion des doublons au tri de nuit, à n'activer qu'après avoir lu le calibrage (similarité au voisin) dans le journal.",
+  "memoire_classee": {
+    "poids": {
+      "recence": 1.0,
+      "pertinence": 1.0,
+      "importance": 1.0
+    },
+    "penalite_autre_regime": 0.5,
+    "exploration_une_sur": 5,
+    "seuil_doublon": 0.9,
+    "fusion_active": false
+  },
+  "glissement_pct": 0.05,
+  "taux_sans_risque_pct_an": 0.0,
+  "date_limite_modeles": "2026-12-17T00:00:00Z",
+  "_aide_evaluation": "Étape 9 (17/12/2026). glissement_pct : 0,05 % par côté en plus des frais, jamais baissé. date_limite_modeles : seuls les signaux créés APRÈS comptent (les modèles n'ont pas pu mémoriser la suite) ; les rejeux du passé ne comptent jamais. Comparaison à acheter-et-garder : Ledoit-Wolf studentisé + Newey-West, « mieux » seulement si les deux sont d'accord, « indicatif » avant 180 jours.",
+  "actualites": {
+    "actif": true,
+    "minutes": 30,
+    "max_age_heures": 48,
+    "par_debat": 8,
+    "caracteres": 6000,
+    "social_actif": true,
+    "analyse_ia_par_tour": 4
+  },
+  "_aide_actualites": "Étape 13 : news RSS gratuites (CoinDesk, Cointelegraph, Decrypt, The Block, Bitcoin Magazine, CryptoPotato) + Reddit, CoinGecko, DeFiLlama, Peur et avidité. Relevé toutes les « minutes » ; « analyse_ia_par_tour » articles jugés par une IA gratuite (rôle analyste_news) ; « par_debat » articles donnés au débat.",
+  "symboles": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT"
+  ],
+  "volume_min_24h_usdt": 5000000,
+  "_aide_symboles": "Étape 15 : cryptos débattues à tour de rôle (une par débat). « symbole » reste la crypto du flux en direct et des mouvements brusques. Une paire qui ne s'échange plus ou dont le volume 24 h est sous « volume_min_24h_usdt » est sautée.",
+  "ratio_par_regime": {
+    "haussier": 1.5,
+    "transition": 2.0,
+    "plat": 2.0,
+    "baissier": 2.5,
+    "inconnu": 2.0
+  },
+  "esperance_min_r": 0.1,
+  "_aide_decision": "Étape 16 : gain/risque minimum selon le régime (jamais sous ratio_gain_risque_min) ; un achat n'est émis que si le gain moyen espéré, frais compris, dépasse esperance_min_r (en R). Chance de gain = min(confiance du juge, historique lissé vers 50 %). Les achats bloqués sont listés (table blocages).",
+  "budget_prompt_caracteres": 18000,
+  "autopsie": {
+    "actif": true
+  },
+  "unite_de_temps_heures": 1,
+  "_aide_memoire_etape17": "Étape 17 : les souvenirs gardent les conditions du marché (ADX, RSI, choppiness, ATR %, MFI, CMF, accord, régime, carnet) ; le rappel mélange 70 % texte et 30 % conditions identiques. Statistiques par condition et distance de stop apprise (≥ 8 trades effectifs) données au débat. Chaque trade fermé passe à l'autopsie (IA gratuite). unite_de_temps_heures règle la vitesse d'oubli.",
+  "resserrer_stop": {
+    "actif": true,
+    "a_r": 1.0,
+    "suivi_atr": 2.5
+  },
+  "taille_par_regime": {
+    "haussier": 1.0,
+    "transition": 0.75,
+    "plat": 0.5,
+    "baissier": 0.5,
+    "inconnu": 0.5
+  },
+  "surveillance_sorties_minutes": 5,
+  "_aide_positions": "Étape 18 : stop qui se resserre (à +1 R au prix d'entrée frais compris, à +2 R suiveur à 2,5 ATR du plus haut ; il ne descend jamais) ; taille réduite hors marché haussier ; positions surveillées toutes les surveillance_sorties_minutes ; chaque achat et vente est écrit dans la comptabilité (table comptabilite).",
+  "ordres": {
+    "mode": "testnet",
+    "validite_minutes": 20,
+    "max_ordres_par_jour": 0,
+    "validation_auto_testnet": true,
+    "montant_max_usdt": 200,
+    "ecart_prix_max_pct": 0.5,
+    "expiration_achat_heures": 24
+  },
+  "_aide_ordres": "Étape 19 (règles de l'utilisateur, 18/12/2026) : TESTNET (faux argent) = chaque achat part TOUT SEUL, sans clic (validation_auto_testnet), après les contrôles (montant max, prix qui a bougé, compte qui concorde). ARGENT RÉEL = chaque ordre attend TON clic « Valider » dans le tableau de contrôle (codé en dur, la config ne peut pas l'enlever). max_ordres_par_jour : 0 = sans limite. montant_max_usdt : la quantité est réduite pour rester dessous. mode : testnet (par défaut) ou desactive. Le mode reel ne marche que si TU mets « reel » ici ET crées la variable BINANCE_REEL_AUTORISE=OUI-JE-VALIDE. Clés : variables BINANCE_TESTNET_CLE / BINANCE_TESTNET_SECRET (ou BINANCE_CLE / BINANCE_SECRET), créées par toi, sans droit de retrait, limitées à ton IP.",
+  "apprentissage": {
+    "actif": true
+  },
+  "_aide_apprentissage": "Étape 20 : petit modèle appris (filtre des achats). ÉTEINT. Il ne s’allume que si TU mets actif à true ET après 300 trades fermés ET s’il bat le taux de réussite simple en test marche en avant.",
+  "_aide_rythme_18_12": "18/12/2026 : un débat toutes les 15 min (une crypto à chaque fois, la plus ancienne d'abord) : chaque crypto est revue toutes les 75 min environ. Mémoire, actualités et tri des vidéos passent par l'IA locale (Ollama) pour laisser les IA gratuites aux débats.",
+  "_aide_nvidia_18_12": "18/12/2026 : modèles essayés un par un sur une vraie tâche de juge (banc d'essai). Liste NVIDIA : https://integrate.api.nvidia.com/v1/models ; OVH sans clé : https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models",
+  "modeles_secours": [
+    "auto",
+    "local/mon-ia-rapide"
+  ],
+  "_aide_modeles_secours": "Modèles faibles ou imprévisibles : toujours essayés en tout dernier (après les lents). « auto » = OmniRoute choisit seul parmi tout ce qui est branché.",
+  "limites_par_minute": {
+    "ovh": 3,
+    "cohere": 15,
+    "openrouter": 15,
+    "cloudflare-ai": 10
+  },
+  "_aide_limites_par_minute": "OVH sans clé compte par adresse : 3 demandes par minute pour TOUS ses modèles ensemble (limites_par_fournisseur). Au-delà, le bot passe au modèle suivant au lieu de se faire refuser. 18/12/2026 soir : Cohere (clé d'essai : 20/min, ~1 000 appels/mois) et OpenRouter (modèles « free » : 20/min, ~50/jour) limités à 15/min pour tous leurs modèles ensemble ; quand leur quota du jour ou du mois est vide, ils répondent 429 et le bot les met en pause comme les autres. 18/12/2026 soir : Cloudflare Workers AI (~10 000 « neurones »/jour gratuits, ~150 réponses/jour pour un 70B) limité à 10/min pour tous ses modèles.",
+  "roulement_minutes": 15,
+  "_aide_roulement": "18/12/2026 : toutes les 15 min, le premier choix de chaque niveau tourne d'un cran : la charge passe d'un modèle à l'autre et ceux qui ont saturé se rechargent pendant que les autres travaillent.",
+  "limites_par_fournisseur": [
+    "ovh",
+    "cohere",
+    "openrouter",
+    "cloudflare-ai"
+  ],
+  "vitesse": {
+    "_aide": "Réglages de vitesse des débats (recherche du 18/12/2026). duree_max_s : temps maximal d'un débat entier. delai_role_s : temps maximal par rôle, tous essais compris (un modèle lent ne bloque plus le débat). pause_entre_tours_s : attente quand aucun modèle n'est libre (avant : 60 s). tri_par_rapidite : rôles dont les modèles sont essayés du plus rapide au plus lent. replique : 'si_achat_defendu' (réplique seulement si le haussier défend vraiment un achat), 'toujours' ou 'jamais'. max_tokens : longueur maximale des réponses. L'intervalle entre deux débats reste 'cycle_minutes'. fiables_d_abord (19/12/2026) : rôles où les modèles qui ont fait leurs preuves sur les 3 dernières heures (≥ 60 % de réussite) passent avant les autres. delai_essai_peu_fiable_s : temps maximal d'UN essai pour un modèle qui n'a pas fait ses preuves (nouveau, fragile, saturé) : il sert quand il répond sans bloquer le débat.",
+    "duree_max_s": 600,
+    "delai_role_s": {
+      "haussier": 240,
+      "baissier": 240,
+      "juge": 240,
+      "appel": 240
+    },
+    "pause_entre_tours_s": 10,
+    "tri_par_rapidite": [
+      "juge",
+      "haussier",
+      "baissier"
+    ],
+    "replique": "si_achat_defendu",
+    "replique_seuil_haussier": 0.5,
+    "max_tokens": {
+      "avocat": 4000,
+      "juge": 5000
+    },
+    "pause_deuxieme_chance_s": 15,
+    "fiables_d_abord": [
+      "juge"
+    ],
+    "delai_essai_peu_fiable_s": 60
+  },
+  "achats_mesures_testnet": {
+    "actif": true,
+    "_aide": "Accord de l'utilisateur le 18/12/2026 : en TESTNET seulement (faux argent), le bot achète tout seul quand un des 2 types d'achat mesurés sur 4 ans est présent (rebond de capitulation, cassure 7 j avec BTC haussier), même si le juge hésite. Stop 3 ATR, revente après 72 h. Sans effet en argent réel."
+  },
+  "tokens_par_minute": {
+    "groq": 8000
+  },
+  "tokens_reponse_minimum": 1500,
+  "_aide_tokens_par_minute": "18/12/2026 : Groq gratuit compte question + réponse demandée dans 8 000 tokens par minute (refus 413 au-delà, vu pour le juge). Le bot réduit la réponse demandée à ce qui reste, ou saute Groq si moins de « tokens_reponse_minimum » restent.",
+  "recherche_web": {
+    "actif": true,
+    "fournisseur": "tavily-search",
+    "max_par_jour": 30,
+    "cache_heures": 2,
+    "resultats": 5,
+    "caracteres_par_resultat": 400
+  },
+  "_aide_recherche_web": "18/12/2026 : recherche « actualités » sur la crypto débattue avant chaque débat en direct (Tavily via OmniRoute, clé de l'utilisateur, 1 000/mois gratuites → 30/jour max, 1 par crypto toutes les 2 h). Jamais en rejeu. Sans clé : le débat continue sans.",
+  "_aide_economie_auto": "19/12/2026 : mode économie automatique. Sur la dernière heure, si la part des appels du débat (haussier, baissier, juge) qui échouent dépasse un palier [seuil, facteur], l'écart entre deux débats de routine est multiplié par le facteur (15 min → 30 → 45). Retour à la normale dès que les IA répondent. Les débats anticipés (marché qui bouge fort) ne sont jamais ralentis.",
+  "economie_auto": {
+    "actif": true,
+    "heures": 1,
+    "minimum_appels": 10,
+    "paliers": [
+      [
+        0.3,
+        2
+      ],
+      [
+        0.5,
+        3
+      ]
+    ]
+  },
+  "_aide_budget_prompt": "19/12/2026 (recherche IA gratuites) : 30000 → 18000 caractères (~6 000 tokens au lieu de ~11 000 par appel). Les coupes commencent par les articles en trop, puis raccourcissent souvenirs et analyses vidéo.",
+  "calibration": {
+    "actif": true,
+    "minimum_par_modele": 30,
+    "lissage": 10,
+    "ecart_brier": 0.03
+  },
+  "_aide_calibration": "19/12/2026 (recherche auto-apprentissage) : chance de gain observée par modèle juge, utilisée seulement pour BAISSER la chance (jamais assouplir), et juges peu justes placés après les autres. Sans effet sous 30 Verdicts notés par modèle. apprentissage.actif = true : le filtre de méta-étiquetage s'allume seul à 300 Verdicts notés SI son test marche en avant est bon ; il ne peut que bloquer un achat."
+}
