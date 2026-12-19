@@ -5,6 +5,9 @@ Un bot de trading crypto qui fait réfléchir plusieurs IA **gratuites** sur cha
 > [!WARNING]
 > Projet expérimental, **pas un conseil en investissement**. Par défaut, il ne trade que sur le **Testnet Binance** (faux argent). En argent réel, aucun ordre ne part sans un clic humain « Valider » (codé en dur). Les études récentes montrent que la plupart des agents IA ne battent pas le simple « acheter et garder » : utilisez-le pour apprendre, à vos risques.
 
+> [!NOTE]
+> Pour comprendre en détail comment tout fonctionne, lisez **[l'architecture technique illustrée](docs/ARCHITECTURE.md)**.
+
 ## Ce qu'il fait
 
 - **Tour de décision** : trois IA (un avocat haussier, un avocat baissier et un juge) étudient le même dossier : prix et indicateurs, actualités, analyses vidéo, souvenirs ressemblants, règles apprises, taux de base historiques. Le juge rend un Verdict : `ACHAT`, `ATTENDRE` (par défaut) ou `SORTIR`. Un achat proposé par un juge léger est revu par un juge d'appel.
@@ -92,6 +95,7 @@ LISEZ-MOI.md            mode d'emploi détaillé (historique)
 
 ## Ressources
 
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : explication technique détaillée, avec 14 schémas** (débat, garde-fous, ordres, apprentissage, base de données, sécurité)
 - [GLOSSARY.md](GLOSSARY.md) : vocabulaire du domaine (Tour de décision, Verdict, Signal, Ordre…)
 - [docs/adr](docs/adr) : décisions d'architecture
 - [SECURITY.md](SECURITY.md) : sécurité et signalement de failles
