@@ -1,5 +1,15 @@
 # IA Trading Apprenante
 
+[![tests](https://github.com/trema3/ia-trading-apprenante/actions/workflows/tests.yml/badge.svg)](https://github.com/trema3/ia-trading-apprenante/actions/workflows/tests.yml)
+[![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue.svg)](LICENSE)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)
+![Binance Testnet](https://img.shields.io/badge/Binance-Testnet-F0B90B?logo=binance&logoColor=black)
+![LLM gratuits](https://img.shields.io/badge/LLM-gratuits-8A2BE2)
+
+![IA Trading Apprenante : avocats haussier et baissier, juge, garde-fous, Binance](docs/images/apercu.png)
+
+> **In English:** a self-learning crypto trading bot written in Python. Several free LLMs debate every decision (bull advocate, bear advocate, judge, appeal judge), but hard-coded risk guards make the final call. Every verdict, even "wait", is scored 72 h later on real prices (triple-barrier method), and these scores drive judge calibration (Brier score), model selection, learned rules and a meta-labeling filter. Binance Testnet by default; real-money orders require a human click. Docs are in French: see the [illustrated architecture](docs/ARCHITECTURE.md) (14 Mermaid diagrams).
+
 Un bot de trading crypto qui fait réfléchir plusieurs IA **gratuites** sur chaque décision, garde tout en mémoire, puis **apprend de ses propres résultats** : chaque décision est notée 72 h plus tard sur les vrais prix, et ces notes règlent sa prudence, le choix de ses IA et ses filtres.
 
 > [!WARNING]
