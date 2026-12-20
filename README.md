@@ -18,7 +18,7 @@ L'idée est simple. Pour chaque décision, deux IA se disputent : une défend l'
 
 ## Comment ça marche, en bref
 
-À chaque tour (toutes les heures environ, plus tôt si le marché bouge fort) :
+À chaque tour (environ toutes les 15 minutes, plus espacé quand les IA gratuites saturent, plus tôt si le marché bouge fort) :
 
 1. Le bot prend une photo du marché : prix, indicateurs (RSI, ATR, ADX…), régime (tendance, range, volatil).
 2. Il prépare un dossier avec les actualités, les vidéos qu'il a analysées, des recherches web, les situations passées qui ressemblent à celle-ci et les règles qu'il a apprises.
@@ -105,7 +105,7 @@ ville/                  les pages du tableau de bord
 tests/                  les tests
 docs/                   l'architecture, mes décisions (ADR), des listes de contrôle
 GLOSSARY.md             le vocabulaire du projet
-LISEZ-MOI.md            mon ancien carnet de bord, plus détaillé mais en partie dépassé
+LISEZ-MOI.md            le guide détaillé : réglages, garde-fous, limites
 ```
 
 ## Comment je l'ai construit

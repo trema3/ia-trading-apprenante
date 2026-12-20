@@ -1,194 +1,159 @@
-# Orchestrateur multi-agents de trading (argent fictif)
+# Guide détaillé
 
-Un système de plusieurs IA gratuites qui :
-- regarde des vidéos de marché (YouTube, X, Reddit, fichiers locaux) ;
-- garde tout en mémoire (SQLite + index vectoriel) et apprend de ses résultats ;
-- fait débattre des modèles entre eux (haussier / baissier / juge) ;
-- produit des signaux précis sur le bitcoin (BTCUSDT), au format de l'API d'ordres Binance.
+Le [README](README.md) donne l'idée générale, et [l'architecture](docs/ARCHITECTURE.md) montre comment le code est organisé. Ici, je rentre dans le concret : les réglages, ce que fait chaque partie au quotidien, et les limites que j'ai rencontrées en le faisant tourner.
 
-**Testnet (faux argent) : il envoie ses ordres tout seul ; argent réel : jamais sans toi.** Depuis le 18/12/2026, sur le Testnet Binance l'ordre part sans clic, après les contrôles (montant maximum, prix, compte), sans limite par jour. En argent réel, chaque ordre attend ton clic « Valider » dans le tableau de contrôle (codé en dur). Testnet par défaut ; le compte réel ne s'allume que si TU le décides (voir « Ordres »). Ce n'est pas un conseil en investissement.
+## Le principe en une phrase
 
-## Les agents
-| Agent | Rôle | Modèle (gratuit, via OmniRoute) |
-|---|---|---|
-| **Analyste vidéo** | Regarde 8 images clés et lit les sous-titres, ou écoute le son. Remplit une fiche : biais, niveaux, arguments, catalyseurs, qualité des preuves, contenu promotionnel. | Gemini 3 Flash, puis modèles de secours |
-| **Mémoire** | Base `donnees/memoire.sqlite` + index `sqlite-vec`. Archive fiches, débats, signaux, résultats. Retrouve les situations ressemblantes. | `gemini-embedding-001` |
-| **Avocat haussier** | Défend le meilleur dossier honnête pour acheter, puis réplique. | GPT-OSS 120B (NVIDIA), sinon Gemini |
-| **Avocat baissier** | Défend le meilleur dossier pour ne pas acheter ou pour sortir, puis réplique. | Nemotron (NVIDIA), sinon Gemini |
-| **Juge** | Pèse preuves, souvenirs, statistiques. Décide ACHAT, ATTENDRE (défaut) ou SORTIR. | Gemini 3 Flash |
-| **Fabrique de signaux** (code, pas IA) | Applique les garde-fous et met en forme les requêtes Binance. | — |
-| **Évaluateur** (code) | Vérifie avec les vrais prix ce qui s'est passé. Transforme chaque résultat en leçon et note la fiabilité de chaque source vidéo. | — |
-| **Flux temps réel** | WebSocket public Binance : prix en direct, bougies 1 min, meilleur achat/vente. Mouvement brusque (1,5 % en 15 min) → débat anticipé. | — |
+Le bot fait débattre des IA gratuites sur une crypto, transforme le verdict en signal précis (entrée, stop, objectif, taille), le suit jusqu'au bout, puis apprend du résultat.
 
-## S'en servir
-Lanceurs `.bat` (ASCII, fins de ligne CRLF) (essayés hors de l app Claude le 12/11 : Tester, Etat du systeme, Centre de controle, Sauvegarder le projet) :
+Les cryptos suivies sont dans `config.json` (`symboles`). Par défaut : BTC, ETH, SOL, XRP et BNB contre USDT, débattues à tour de rôle. Les paires sans volume sont sautées.
 
-| Lanceur | Action |
+## Les rôles
+
+| Rôle | Ce qu'il fait |
 |---|---|
-| **Lancer l'orchestrateur.bat** | Tourne en continu. Débat toutes les 60 min (ou plus tôt si marché bouge), évaluation toutes les 15 min, sauvegarde mémoire quotidienne. Analyse aussi : liens dans `liens.txt` (un par ligne), fichiers dans `videos/a-analyser` (passent dans `videos/analysees`), capture d'écran si `"active": true` dans `config.json` (zone `[gauche, haut, droite, bas]` en pixels). |
-| **Analyser une video.bat** | Analyse immédiate. Glisse un fichier dessus, ou double-clique et colle un lien, ou tape `ecran`. |
-| **Etat du systeme.bat** | Affiche mémoire, derniers signaux/verdicts, taux de réussite, fiabilité des sources. |
-| **Ouvrir la ville 3D.bat** | Ouvre `http://127.0.0.1:8770` dans le navigateur (accessible seulement depuis ton PC). |
-| **Changer de mode.bat** | Change le mode (`economie`, `equilibre`, `qualite`, `auto`) sans redémarrer. |
-| **Rejouer le passe.bat** | Refait des débats à des dates passées sans connaître la suite, compare aux vrais prix. Résultats en mémoire et rapport `rapports/rejeu-*.md`. Aucun signal écrit. |
-| **Tester le systeme.bat** | Lance 74 tests automatiques (garde-fous, évaluateur, ordre modèles, réglages, mémoire, prix sans futur, débat, rejeu, serveur, absence d'envoi d'ordre). |
-| **Centre de controle.bat** | Menu unique : état des 4 services, tester, rejouer, changer mode, analyser vidéo, IA locale, sauvegarde projet, rapport. |
-| **Sauvegarder le projet.bat** | Zip de tout le dossier (10 derniers gardés). |
-| `omniroute/Ajouter une cle.bat` | Ajoute une clé API gratuite (8 fournisseurs au choix), prise en compte immédiate. |
-| `omniroute/Claude Code gratuit.bat` | Vérifie Claude Code installé et OmniRoute répondant, puis lance. |
+| Analyste vidéo | Regarde 8 images clés d'une vidéo et lit les sous-titres (ou écoute le son). Il remplit une fiche : biais, niveaux de prix, arguments, catalyseurs, qualité des preuves, contenu promotionnel ou non. |
+| Analyste des actualités | Juge quelques articles par tour (petit modèle local d'abord). |
+| Avocat haussier | Défend le meilleur dossier honnête pour acheter, puis répond à l'autre avocat. |
+| Avocat baissier | Défend le meilleur dossier pour ne pas acheter ou pour sortir, puis répond. |
+| Juge | Pèse les preuves, les souvenirs et les statistiques, et décide. Par défaut, c'est ATTENDRE. |
+| Juge d'appel | Un modèle plus costaud qui refait le travail quand un juge léger veut acheter. |
+| Fabrique de signaux (code) | Applique les garde-fous et prépare les requêtes Binance. |
+| Évaluateur (code) | Regarde ce qui s'est vraiment passé, transforme chaque résultat en leçon et note la fiabilité de chaque source. |
+| Flux temps réel (code) | Écoute le WebSocket public de Binance : prix, bougies d'une minute, carnet. Un mouvement de 1,5 % en 15 minutes déclenche un débat en avance. |
 
-**Démarrer sans débats auto** : `python orchestrateur.py lancer --pause` (les commandes de la ville marchent quand même).
+Les deux avocats viennent de familles de modèles différentes, pour que le débat soit vraiment contradictoire. Un petit modèle local n'est jamais avocat ni juge.
 
-## La ville 3D (tout voir en direct et piloter)
-`http://127.0.0.1:8770` — **6 onglets** :
+## Le rythme
 
-| Onglet | Contenu |
-|---|---|
-| **En direct** | Fil chronologique : chaque appel modèle, plaidoirie, verdict, signal, souvenir, résultat. |
-| **Historique** | Frise par jour. Clic sur un débat → plaidoiries et verdict. |
-| **Modèles** | Appels, réussite, durée, tokens, modèles en pause (7 jours). |
-| **Journal** | Détail complet de tout ce qui s'est passé. |
-| **Projet** | Lecture seule : rapports, signaux, journaux, réglages (liste blanche de dossiers, clés masquées). Actions sûres : lancer les tests, sauvegarder le projet (débat, évaluation, rejeu et analyse sont dans la barre du haut). |
-| **Schéma** | 14 cases cliquables : architecture (vidéos → analyste → mémoire ; prix → débat → juge → signaux → évaluateur ; modèles via OmniRoute/OVH/Mistral local) avec flux en direct. |
+Le bot vise un débat environ toutes les 15 minutes (`cycle_minutes`), avec au moins 10 minutes entre deux (`pause_min_entre_cycles_minutes`). Quand trop d'IA gratuites échouent, il passe en mode économie et espace les débats de routine. Un débat prend en général 2 à 10 minutes, selon la charge des services gratuits.
 
-**Ce qu'on voit (vue 3D refaite, 73 img/s sur RTX 4050, allégée sur téléphone) :**
-- Centre : tour OmniRoute (tous les appels passent par elle).
-- Quartier agents : Studio vidéo (dernière fiche), Tribunal (haussier/baissier/juge + bannière verdict), Bibliothèque-mémoire (bulles souvenirs), Bureau signaux (dernier signal + enveloppe par nouveau), Observatoire (évaluateur, drapeaux vert/rouge), Tour Binance (prix/bougies direct), QG Claude (superviseur, passe Opus, file « à revoir »).
-- Anneau extérieur : un immeuble par fournisseur IA, un étage par modèle. Voyant toit + bandes : vert = répond, gris = clé présente, orange = saturé, rouge = clé refusée, sombre = pas de clé.
-- Robots = agents. S'agitent + anneau tournant aux pieds quand ils travaillent, bulle action.
-- Rayons = appels en cours : robot → OmniRoute → étage modèle. Vert si réponse, sinon couleur erreur.
-- Ciel, 2 avenues avec marquage, 68 lampadaires, fenêtres éclairées (instances), toits/antennes, lueur (bloom), infobulles au survol.
+À côté, il évalue les signaux toutes les 15 minutes, surveille les positions toutes les 5 minutes et note les verdicts toutes les 10 minutes.
 
-**Actions possibles (haut de page) :** changer mode, lancer débat, analyser lien/écran, lancer évaluation, pause débats auto, activer « Visite » (caméra qui tourne).  
-**Clic bâtiment/robot :** détails + actions (chercher souvenir, voir JSON signal, couper/activer capture écran).
+## Les modes
 
-## Les modes (pour consommer moins)
-Choisis dans `config.json` (`"mode"`) ou via **Changer de mode.bat**.
+Le mode se choisit dans `config.json` (`"mode"`) ou avec `Changer de mode.bat`, sans redémarrer.
 
-| Mode | Analyste | Avocats | Juge |
+| Mode | Avocats | Juge | Juge d'appel |
 |---|---|---|---|
-| **economie** | Gemini Flash-Lite d'abord | Rapides (Groq GPT-OSS 20B, Qwen, Mistral Small…) | Moyens |
-| **equilibre** | Gemini 3 Flash | Moyens (GPT-OSS 120B, Mistral Medium…) | Forts |
-| **qualite** | Gemini 3 Flash | Forts (Mistral Large, DeepSeek, GLM…) | Forts |
-| **auto** (défaut) | Comme équilibré | Économie en routine, équilibré si marché bouge fort | **Juge d'appel fort avant tout signal d'achat** |
+| `economie` | rapides | standard | fort |
+| `equilibre` | standard | forts | fort |
+| `qualite` | forts | forts | fort |
+| `auto` | économie en temps normal, équilibre quand le marché bouge fort | | fort avant tout achat |
 
-- Listes modèles dans `config.json` → `niveaux`.
-- Si tout un niveau indisponible → monte d'un cran (jamais l'inverse).
-- Haussier et baissier commencent chez fournisseurs différents (débat vraiment contradictoire).
-- Modèle sans clé = sauté en une fraction de seconde.
+Les listes de modèles de chaque niveau sont dans `config.json` (`niveaux`). Si tout un niveau est indisponible, le bot monte d'un cran, jamais l'inverse. Un modèle sans clé est sauté tout de suite.
+
+## Le débat
+
+- Avant le débat, le juge donne d'abord un avis seul. Je compare ensuite cet avis au verdict final, pour mesurer ce que le débat apporte vraiment.
+- L'ordre dans lequel le juge lit les deux avocats est tiré au hasard, et les deux ont la même longueur maximum. Un avocat ne change d'avis que sur une preuve citée.
+- Si les avocats sont trop proches, on saute les répliques pour économiser des appels.
+- Si le bot dit « attendre » plus de 90 % du temps sur 50 débats, il me prévient et me dit combien de ces ATTENDRE étaient des occasions manquées. Les garde-fous, eux, ne bougent pas.
 
 ## Les signaux
-Chaque signal écrit en 3 endroits :
+
+Chaque signal est écrit à trois endroits :
 - `signaux/AAAA-MM-JJ/<id>.json`
 - `signaux/dernier-signal.json`
-- `signaux/flux-signaux.jsonl` (une ligne par signal, lisible par autre programme)
+- `signaux/flux-signaux.jsonl`, une ligne par signal, pratique pour un autre programme
 
-**Signal d'achat contient :**
-- Entrée (LIMIT, valable 2 h), stop, objectif, ratio gain/risque, taille, risque USDT.
-- Raisons du juge.
-- `api_binance` : requêtes prêtes **non signées** :
-  1. `POST /api/v3/order` (achat LIMIT)
-  2. `POST /api/v3/orderList/oco` (objectif + stop, après achat)
-  3. Annulation si achat non exécuté à temps.
+Un signal d'achat contient l'entrée (un ordre LIMIT valable 2 h), le stop, l'objectif, le rapport gain/risque, la taille, le risque en USDT et les raisons du juge. Il contient aussi les requêtes Binance prêtes à l'emploi : l'achat, puis l'OCO (objectif et stop) une fois l'achat rempli.
 
-**Garde-fous imposés par le code (quoi que dise l'IA) :**
-- Marché au comptant seulement (pas de levier, pas de vente à découvert).
+Les garde-fous sont dans le code, quoi que dise l'IA :
+- Marché au comptant seulement : pas de levier, pas de vente à découvert.
 - Stop entre 0,5 et 3 ATR.
-- Gain visé ≥ 1,5 × risque.
-- 1 % capital fictif risqué max, position ≤ 25 %.
-- Un seul achat ouvert à la fois.
-- Confiance juge ≥ 0,6.
-- **Vérification après arrondis** (objectif ne dépasse pas son plafond).
-- Si juge dit « sortir » pendant qu'un achat attend → achat annulé.
+- Gain visé d'au moins 1,5 fois le risque, et davantage hors marché haussier.
+- 1 % du capital fictif risqué au maximum, une position limitée à 25 % du capital.
+- Taille réduite hors marché haussier (moitié en marché baissier ou plat).
+- Un seul achat ouvert à la fois par crypto.
+- Confiance du juge d'au moins 0,6.
+- Espérance positive après frais, calculée avant chaque achat.
+- Tout est revérifié après les arrondis de Binance.
 
-Tout se règle dans `config.json`.
+Toutes les décisions bloquées sont gardées avec leur raison, et on les voit dans le tableau de contrôle.
 
-## L'apprentissage continu (mémoire classée, depuis le 17/12/2026)
-1. Chaque fiche vidéo, débat et signal devient un **souvenir** rangé dans un tiroir :
-   - **exceptionnel** (vidéos) : s'efface en ~2 semaines s'il ne sert pas ;
-   - **situationnel** (débats, leçons) : ~3 mois, étiqueté avec le **régime du marché** (haussier, baissier, plat, transition) ;
-   - **durable** : un souvenir cité 3 fois et plus souvent juste que faux y monte (~1 an).
-2. Avant chaque débat, 5 souvenirs sont choisis : récents + ressemblants + souvent justes ; un souvenir d'un autre régime compte moins ; 1 sur 5 est tiré au sort parmi les peu utilisés (exploration).
-3. Les avocats et le juge citent les **numéros** des souvenirs utilisés. Le **vrai prix** les note ensuite : « juste » = le signal a fait **mieux qu'acheter et garder**, frais compris. Aucune IA ne note ni ne réécrit un souvenir.
-4. Un souvenir souvent faux ou trop vieux est **archivé** (jamais effacé). Tri chaque nuit ; lisible dans `donnees/memoire-du-bot.md`.
-5. **Règles apprises** : après au moins 3 signaux semblables (même sens, régime, force de tendance) et 60 % de réussite, une observation est donnée au juge ; elle est retirée si les faits la contredisent. Idée reprise de qrak/LLM_trader (licence MIT), code réécrit.
-6. **Sources vidéo** : chaque chaîne a un **poids** tiré vers la moyenne de toutes les chaînes (une chaîne jugée 1 fois ne vaut ni 0 ni 100 %). Sous 0,35 : « source peu fiable ». Publicité repérée par le code : importance ÷ 2, publicité **non déclarée** : ÷ 4. Une prédiction sans échéance est une opinion, jamais notée.
+Une fois en position, le stop remonte : il passe au prix d'entrée à +1 R, puis il suit le prix à 2,5 ATR.
 
-Les modèles ne sont pas réentraînés : c'est leur mémoire qui s'enrichit.
+## La mémoire
 
-## Le débat (depuis le 17/12/2026)
-- Les deux avocats viennent de **familles de modèles différentes** ; un petit modèle local n'est jamais avocat ni juge.
-- Le juge donne d'abord un **avis seul** (sans plaidoiries), puis son verdict après le débat : on mesure ainsi ce que le débat apporte.
-- L'ordre haussier/baissier présenté au juge est **tiré au hasard** ; même longueur maximum pour les deux avocats ; on ne change d'avis que sur une preuve citée.
-- Alerte si le bot dit « attendre » plus de 90 % du temps sur 50 débats (les garde-fous ne bougent pas).
+1. Chaque fiche vidéo, débat et signal devient un souvenir, rangé dans un tiroir :
+   - **exceptionnel** (vidéos, actualités) : il s'efface en deux semaines environ s'il ne sert pas ;
+   - **situationnel** (débats, leçons) : environ trois mois, étiqueté avec le régime du marché ;
+   - **durable** : un souvenir cité au moins trois fois, et plus souvent juste que faux, y monte pour environ un an.
+2. Avant chaque débat, le bot choisit 5 souvenirs : récents, ressemblants et souvent justes. Un souvenir d'un autre régime compte moins, et un sur cinq est tiré au sort parmi les moins utilisés, pour explorer.
+3. Les avocats et le juge citent les numéros des souvenirs qu'ils utilisent. C'est le vrai prix qui les note ensuite. Aucune IA ne note ni ne réécrit un souvenir.
+4. Un souvenir souvent faux ou trop vieux est archivé, jamais effacé. Le tri se fait chaque nuit.
 
-## L'évaluation honnête (« Etat du systeme » et l'Observatoire de la ville)
-- Seuil choisi par toi : **100 signaux terminés et 6 mois**, gain net > 0, perte max ≤ 10 %, ≥ 45 % de gagnants ; **en plus** : Sharpe probabiliste (PSR) ≥ 95 % et PSR dégonflé par le nombre de réglages essayés ≥ 95 %.
-- Le bot est comparé, sur la même période et avec les mêmes frais (0,1 % + 0,05 % de glissement par côté), à **acheter et garder le BTC** et à une **règle EMA 20/50**. Verdict « mieux / pas de différence prouvée / moins bien » seulement si deux tests statistiques sont d'accord ; « indicatif » avant 180 jours (« pas de différence prouvée » est alors normal).
-- Seuls les signaux créés **après le 17/12/2026** comptent (les modèles n'ont pas pu mémoriser la suite) ; les **rejeux du passé ne comptent jamais**.
-- Chaque changement de réglage ou de consigne qui touche la décision est compté comme un **essai**.
+## L'apprentissage
 
-## Deuxième chantier (18/12/2026, étapes 13 à 20, idées reprises de qrak/LLM_trader, licence MIT)
-- **Actualités** : 6 sites crypto (flux RSS gratuits) + Reddit, texte mis en quarantaine, doublons fusionnés, archive, effet réel sur le prix 24 h après ; CoinGecko, DeFiLlama, indice Peur et avidité. Une IA gratuite (« analyste des news ») juge quelques articles par tour.
-- **Indicateurs** (1 h, 4 h, jour) : RSI, RMI, MACD, PPO, Bollinger, Keltner, Donchian, Chandelier, squeeze TTM, choppiness, Ichimoku, OBV, MFI, CMF, ADX ; supports/résistances ; divergences ; figures notées ; accord des unités de temps.
-- **Marché** : carnet d'ordres, transactions en direct, 5 cryptos (BTC, ETH, SOL, XRP, BNB) débattues à tour de rôle (`symboles` dans config.json), paires mortes sautées.
-- **Décision** : l'IA corrige sa réponse refusée ; gain/risque plus exigeant hors marché haussier ; espérance calculée avant chaque achat ; décisions bloquées listées ; taille du prompt limitée.
-- **Mémoire** : souvenirs rappelés aussi par conditions de marché identiques ; statistiques par condition ; distance de stop apprise ; autopsie de chaque trade par une IA ; aucune leçon tirée d'un prix non vérifié.
-- **Positions** : stop qui se resserre (au prix d'entrée à +1 R, puis suiveur) ; taille réduite hors marché haussier ; surveillance toutes les 5 min ; comptabilité et rapprochement avec le compte.
-- **Ordres** (`systeme/ordres.py`, seul fichier autorisé à signer) : voir ci-dessous.
-- **Tableau de contrôle** : http://127.0.0.1:8770/controle — ordres à valider (Valider / Refuser), comptabilité, positions, débats, décisions bloquées, actualités, temps des tâches, apprentissage.
-- **Placements** : http://127.0.0.1:8770/placements — courbe du capital fictif comparée à « acheter et garder du BTC », bougies de chaque crypto avec les débats et les placements, liste de tous les placements.
-- **Rapport d'erreurs automatique** : chaque erreur est rangée dans `donnees/erreurs.json` ; une erreur nouvelle ou revenue réveille Claude (tâche planifiée « Bot de trading : résoudre les erreurs », toutes les heures), qui la corrige et l'écrit dans Cerveau → « Bot de trading - Journal des erreurs ». Voir : `python orchestrateur.py erreurs`.
-- **Serveur MCP en lecture seule** : `python orchestrateur.py mcp` (une IA peut lire l'état, jamais valider un ordre).
-- **Apprentissage automatique** : prêt mais ÉTEINT ; il ne s'allume qu'après 300 trades, s'il bat le taux de réussite simple, et si tu mets `apprentissage.actif` à true.
+- **Verdicts notés** : 72 h après chaque débat, le bot note le verdict avec la méthode des trois barrières (objectif à 8 ATR, stop à 3 ATR, ou 72 h). Les ATTENDRE aussi.
+- **Règles apprises** : à partir de 3 cas semblables (même sens, même régime, même force de tendance) et 60 % de réussite, une observation est donnée au juge. Elle est retirée quand les faits la contredisent. L'idée vient de qrak/LLM_trader (MIT), mais j'ai réécrit le code.
+- **Calibration** : à 30 verdicts notés, chaque juge a son score de Brier. Sa confiance est alors plafonnée par son taux de réussite réel, et les juges mal calibrés passent après les autres.
+- **Méta-étiquetage** : à 300 verdicts notés, un modèle apprend quand suivre le juge. Il ne s'allume que s'il fait mieux que la base sur des données qu'il n'a jamais vues (test « marche en avant »), et il ne peut que bloquer un achat.
+- **Sources vidéo** : chaque chaîne a un poids, ramené vers la moyenne tant qu'elle a peu de résultats (une chaîne jugée une seule fois ne vaut ni 0 ni 100 %). En dessous de 0,35, elle est marquée « peu fiable ». Une publicité repérée par le code divise l'importance par 2, et une publicité non déclarée la divise par 4. Une prédiction sans échéance est une opinion : elle n'est jamais notée.
 
-## Ordres (validés par toi)
-1. Crée sur Binance Testnet (https://testnet.binance.vision) une clé, SANS droit de retrait.
-2. Mets-la dans deux variables d'environnement Windows : `BINANCE_TESTNET_CLE` et `BINANCE_TESTNET_SECRET` (jamais dans un fichier, jamais dans le chat).
-3. Relance le bot. Quand un achat passe tous les garde-fous, il apparaît dans le tableau de contrôle : tu cliques Valider ou Refuser. Contrôles finaux : 20 min pour valider, prix à ±0,5 %, 200 USDT max, 5 ordres par jour, compte qui concorde.
-4. Compte réel : seulement si TU mets `"mode": "reel"` dans le bloc `ordres` de config.json ET crées la variable `BINANCE_REEL_AUTORISE=OUI-JE-VALIDE` (+ `BINANCE_CLE` / `BINANCE_SECRET`, sans retrait, limitée à ton IP). Attends d'abord les 100 signaux / 6 mois de preuve.
+Les modèles d'IA eux-mêmes ne sont pas réentraînés. Ce qui s'enrichit, c'est leur mémoire, leurs règles et le choix de qui on écoute.
 
-## Limites à connaître
-- **Quotas gratuits.** Gemini souvent saturé (503), quotas petits. Système patiente et change de modèle seul. Un débat ≈ 2–3 min, 5 appels.
-- **Modèles (17/12/2026) :** Groq (si tu crées la clé gratuite) → OVH sans clé (Qwen, GPT-OSS) → NVIDIA Nemotron → Gemini → Z.ai GLM (lent). OmniRoute doit être lancé (commande `omniroute`). Les détails ci-dessous datent de novembre.
-  - **Qwen et GPT-OSS marchent SANS clé** via OVHcloud (hébergeur français, direct). Limite : 2 req/min/modèle.
-  - **NVIDIA** (clé active depuis 10/11/2026) :
-    - Nemotron 3 Ultra : rapide (1 s), juge/secours.
-    - DeepSeek V4.1 Flash & GLM 5.3 Flash : lents (2–5 min, file gratuite) → dernier secours.
-    - Kimi K2.6 : refusé (404).
-  - **Pour DeepSeek/GLM rapides** : ajoute clés gratuites via `omniroute/Ajouter une cle.bat` :
-    - SambaNova : DeepSeek V3.1/V3.2
-    - Z.ai : GLM Flash
-    - DeepSeek officiel : crédits offerts
-    - Groq : Qwen très rapide
-  - Débat aujourd'hui : 3–10 min selon charge services gratuits.
-- **Mistral n'est plus gratuit pour l'API** (vérifié 10/11/2026 : plan Free sans clé API).
-- **Vie privée.** Gratuit Gemini → peut servir à Google. Ne capture pas d'écran avec infos personnelles.
-- **X, Reddit, forums** via yt-dlp **sans jamais se connecter à ton compte**. Posts X exigeant connexion : télécharge toi-même → `videos/a-analyser`.
-- **Résultats passés.** Bon débat ≠ bon trade. Regarde taux de réussite dans « Etat du systeme » avant de faire confiance.
+## L'évaluation honnête
 
-## Fichiers principaux
-- `orchestrateur.py` : chef d'orchestre (boucle, commandes `lancer`, `rejouer`, `tester`, `etat`).
-- `systeme/` : agents (`config.py`, `valeurs.py`, `llm.py`, `memoire.py`, `marche.py`, `signaux.py`, `evaluateur.py`, `debat.py`, `rejeu.py`, `ville.py`) ; depuis le 17/12 : `regime.py` (état du marché), `souvenirs.py` (tiroirs de la mémoire), `regles.py` (règles apprises), `sources.py` (poids des chaînes, publicité), `statistiques.py` et `evaluation.py` (évaluation honnête), `coeur.py` et `surveillant.py` (24 h/24).
-- `Installer le surveillant du bot.bat` : relance le bot s'il plante (tâche planifiée Windows, sans droits admin) ; `Desinstaller…` pour l'enlever.
-- `docs/listes-de-controle/` : 5 listes de contrôle (licence MIT) pour relire l'évaluation.
-- `donnees/memoire.sqlite` : mémoire. Copie quotidienne dans `donnees/sauvegardes/` (7 jours).
-- `journaux/orchestrateur.log` : tout ce qui s'est passé (rotation 5 × 2 Mo).
-- `ville/` : `index.html`, `projet.js` (onglets Projet/Schéma), `decor.js` (ciel, avenues, lampadaires, fenêtres, toits, lueur), `style.css`, `ville.js` (la 3D et les panneaux).
-- `outils/sauvegarder-projet.ps1` : zip projet (UTF-8 BOM).
-- `omniroute/sauvegarder.ps1` & `ajouter-cle.ps1` : compression vérifiée (3 fichiers, base non vide), attente réponse OmniRoute 30 s max.
+Je me suis fixé un seuil avant de faire confiance au bot :
+- au moins 100 signaux terminés et 6 mois de recul ;
+- un gain net positif, une perte maximale de 10 % au plus, au moins 45 % de gagnants ;
+- en plus, un Sharpe probabiliste (PSR) d'au moins 95 %, même après correction pour le nombre de réglages essayés.
 
-## Prévu (prochaines étapes validées)
-1. **Poste de trading** : revoir `index.html` (états vides, confirmations, téléphone).
-2. **Exécuteur automatique fictif** : lit propositions validées (seuil plus strict que garde-fous + IA locale Mistral « VALIDÉ/REFUSÉ »), passe ordres fictifs dans Poste de trading, journal strict.
-3. **Boucle d'apprentissage continue** : débats/évaluation/leçons/rejeu auto, courbe fiabilité dans la ville, respect limites modèles gratuits.
-4. **Multi-marchés** : crypto (Binance temps réel), actions (Yahoo/Stooq 15 min différé, Chine .SS/.SZ/.HK), petites capitalisations. Portefeuille fictif multi-marchés.
-5. **Veille vidéo auto** : flux RSS YouTube (chaînes à valider avec toi).
-6. **Style ville futuriste/soigné** : formes fines, verre/métal sombre, lignes lumière fines, palette bleu-cyan + alerte, textes/chiffres précis tableau de bord, détails soignés (remplace robots/gros toits colorés).
-7. **Mode réel à un clic** : après le seuil de fiabilité atteint en fictif (100 signaux, 6 mois, PSR, voir plus haut). Utilisateur active mode réel, entre ses clés courtier, un clic par ordre (fiche complète prête). Courtier démo d'abord (Interactive Brokers, Kraken). Frais/écart/taxes comptés dans chaque proposition.
+Le bot est comparé, sur la même période et avec les mêmes frais (0,1 % plus 0,05 % de glissement par côté), à « acheter et garder le BTC » et à une simple règle de moyennes mobiles EMA 20/50. Je ne conclus « mieux » ou « moins bien » que si deux tests statistiques sont d'accord. Avant 180 jours, c'est seulement indicatif.
 
-**Rappel :** en argent réel, aucun ordre ne part sans ton clic (en Testnet ils partent seuls) ; Testnet par défaut ; le réel demande deux réglages faits par toi seul ; la clé n'a jamais le droit de retrait.
+Seuls les signaux créés après le 17/12/2026 comptent, pour que les modèles n'aient pas pu mémoriser la suite. Les rejeux du passé ne comptent jamais dans ce bilan. Chaque changement de réglage ou de consigne qui touche à la décision est compté comme un essai.
 
+## Les sources
 
-## Rangement du 18/12/2026
-La « Boucle des deux IA » (page /boucle, relais Claude ⇄ IA locale, canal Codex), l'ancien Poste de trading, les vieilles sauvegardes et les études externes ont été retirés puis effacés. Les idées encore utiles sont gardées dans le Cerveau : « Bot de trading - Idées retrouvées (18-12-2026) ».
+- **Actualités** : 6 sites crypto (flux RSS gratuits) et Reddit. Le texte passe en quarantaine, les doublons sont fusionnés, et l'effet réel sur le prix est mesuré 24 h après.
+- **Données** : CoinGecko, DeFiLlama et l'indice Peur et avidité.
+- **Indicateurs** (1 h, 4 h, jour) : RSI, RMI, MACD, PPO, Bollinger, Keltner, Donchian, Chandelier, squeeze TTM, choppiness, Ichimoku, OBV, MFI, CMF, ADX, plus les supports et résistances, les divergences et l'accord entre unités de temps.
+- **Vidéos** : YouTube, X, Reddit ou un fichier local, via yt-dlp. Le bot ne se connecte jamais à un compte. Un lien par ligne dans `liens.txt`, ou un fichier déposé dans `videos/a-analyser`.
+
+## Le tableau de bord
+
+Il s'ouvre sur `http://127.0.0.1:8770` et n'est accessible que depuis le PC.
+
+- **La ville 3D** : chaque IA a son bâtiment et chaque fournisseur son immeuble, avec un étage par modèle. Le voyant est vert quand le modèle répond, orange quand il sature, rouge quand la clé est refusée. On voit les appels passer en direct.
+- **Les onglets** : En direct, Historique (frise par jour, clic sur un débat pour lire les plaidoiries), Modèles (réussite, durée, pauses), Journal, Projet (fichiers en lecture seule, clés masquées) et Schéma.
+- **Contrôle** (`/controle`) : ordres à valider, comptabilité, positions, débats, décisions bloquées, actualités, apprentissage.
+- **Placements** (`/placements`) : la courbe du capital fictif comparée à « acheter et garder », les bougies de chaque crypto avec les débats et les placements.
+
+## Passer des ordres
+
+1. Crée une clé sur le [Testnet Binance](https://testnet.binance.vision), **sans droit de retrait**.
+2. Mets-la dans deux variables d'environnement Windows : `BINANCE_TESTNET_CLE` et `BINANCE_TESTNET_SECRET`. Jamais dans un fichier.
+3. Relance le bot. Sur le Testnet, un achat qui passe tous les garde-fous part tout seul, après les derniers contrôles : prix à ±0,5 %, 200 USDT au maximum, compte cohérent.
+4. Pour l'argent réel, il faut deux gestes volontaires : mettre `"mode": "reel"` dans le bloc `ordres` de `config.json`, **et** créer la variable `BINANCE_REEL_AUTORISE=OUI-JE-VALIDE` (avec `BINANCE_CLE` et `BINANCE_SECRET`, sans retrait, limitées à ton IP). Chaque ordre attend alors un clic sur « Valider », et tout ordre non validé expire au bout de 20 minutes. Mon conseil : attends d'avoir atteint le seuil de l'évaluation honnête avant.
+
+## Les commandes
+
+```powershell
+python orchestrateur.py lancer          # le bot en continu
+python orchestrateur.py lancer --pause  # sans débat automatique
+python orchestrateur.py rejouer         # rejouer des débats passés
+python orchestrateur.py etat            # état de la mémoire et des résultats
+python orchestrateur.py erreurs         # les erreurs rangées
+python orchestrateur.py mcp             # serveur MCP en lecture seule
+```
+
+Le serveur MCP permet à un assistant IA de lire l'état du bot. Il ne peut jamais valider un ordre.
+
+Pour que le bot tourne en permanence, `Installer le surveillant du bot.bat` crée une tâche planifiée Windows (sans droits administrateur) qui le relance s'il s'arrête. `Desinstaller le surveillant du bot.bat` l'enlève.
+
+## Les limites que j'ai rencontrées
+
+- **Les quotas gratuits.** C'est la vraie contrainte. Gemini est souvent saturé et certains fournisseurs limitent à quelques requêtes par minute. Le bot patiente et change de modèle tout seul, mais il y a des heures creuses.
+- **Les modèles lents.** Certains modèles gratuits mettent plusieurs minutes à répondre. Ils sont listés dans `modeles_lents` et toujours essayés en dernier.
+- **La vie privée.** Les offres gratuites de certains fournisseurs peuvent servir à entraîner leurs modèles. Ne fais pas analyser de capture d'écran avec des infos personnelles.
+- **Un bon débat n'est pas un bon trade.** Regarde les résultats dans `Etat du systeme.bat` avant de faire confiance à quoi que ce soit.
+
+## Où sont les choses
+
+- `donnees/memoire.sqlite` : toute la mémoire, avec une copie quotidienne gardée 7 jours.
+- `journaux/orchestrateur.log` : le journal complet (5 fichiers de 2 Mo qui tournent).
+- `donnees/erreurs.json` : les erreurs rangées par type.
+- `docs/listes-de-controle/` : 5 listes de contrôle (MIT) pour relire l'évaluation sans se tromper.
+- `docs/adr/` : les décisions d'architecture que j'ai prises et pourquoi.
