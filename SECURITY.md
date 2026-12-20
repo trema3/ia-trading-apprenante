@@ -1,19 +1,21 @@
 # Sécurité
 
-## Signaler une faille
+## Tu as trouvé une faille ?
 
-Merci de **ne pas ouvrir d'issue publique** pour une faille. Utilisez l'onglet **Security → Report a vulnerability** de ce dépôt (signalement privé GitHub).
+Merci de ne pas ouvrir d'issue publique. Passe plutôt par l'onglet **Security**, puis **Report a vulnerability** : le message n'arrive qu'à moi. Je réponds dès que je peux.
 
-## Ce que le projet protège
+## Ce que j'ai mis en place
 
-- **Aucune clé dans le code** : clés Binance lues dans les variables d'environnement, clés d'IA rangées dans OmniRoute.
-- **Tableau de bord local seulement** : il n'écoute que sur `127.0.0.1`. Un jeton secret est injecté dans la page, l'en-tête `Host` est vérifié et les actions forment une liste fermée. En-têtes `X-Frame-Options: DENY`, `nosniff` et CSP avec nonce.
-- **Argent réel** : un ordre réel ne part **que** sur un clic humain « Valider » dans le tableau de bord. Ce garde-fou est dans le code, pas dans une IA.
-- **Garde-fous de risque** dans le code : risque par trade, taille maximale, ratio gain/risque, espérance minimum. Aucune IA ne peut les assouplir.
-- **Les IA ne font que proposer** : leurs réponses sont validées par le code (JSON strict) avant tout usage.
+Le bot peut envoyer des ordres, donc j'ai été assez strict là-dessus :
 
-## Bonnes pratiques pour vous
+- Aucune clé dans le code. Les clés Binance sont lues dans les variables d'environnement, celles des IA restent dans OmniRoute.
+- Le tableau de bord n'écoute que sur `127.0.0.1`. La page reçoit un jeton secret, le serveur vérifie l'en-tête `Host` et n'accepte qu'une courte liste d'actions. Il envoie aussi une politique CSP avec nonce, `X-Frame-Options: DENY` et `nosniff`.
+- En argent réel, un ordre ne part que si quelqu'un clique sur « Valider » dans le tableau de bord. C'est écrit dans le code, pas confié à une IA.
+- Les limites de risque (risque par trade, taille maximale, rapport gain/risque, espérance minimum) sont dans le code aussi, et aucune IA ne peut les assouplir.
+- Les réponses des IA sont vérifiées (JSON strict) avant d'être utilisées.
 
-- Commencez **toujours** par le Testnet Binance.
-- Ne donnez jamais à une clé Binance le droit de **retrait**.
-- N'exposez jamais le port 8770 sur Internet (pas de redirection de port, pas de proxy public).
+## Si tu l'utilises
+
+- Commence par le Testnet Binance, toujours.
+- Ne donne jamais le droit de retrait à une clé Binance.
+- N'ouvre pas le port 8770 sur Internet : pas de redirection de port, pas de proxy public.

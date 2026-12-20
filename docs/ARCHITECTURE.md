@@ -1,8 +1,8 @@
-# Architecture technique
+# Comment le bot fonctionne
 
-Ce document explique comment fonctionne **IA Trading Apprenante**, du flux de prix jusqu'à l'ordre Binance, puis comment le bot apprend de ses résultats. Chaque partie a un schéma (Mermaid, affiché directement par GitHub) et le nom des fichiers concernés.
+Cette page, c'est la visite technique. J'y explique tout le trajet, du prix qui arrive de Binance jusqu'à l'ordre, puis la façon dont le bot apprend de ses résultats. J'ai mis un schéma par partie et le nom des fichiers, pour pouvoir aller lire le code directement.
 
-Le vocabulaire (Tour de décision, Verdict, Signal, Ordre, Souvenir…) est défini dans [GLOSSARY.md](../GLOSSARY.md).
+Si un mot n'est pas clair (Verdict, Signal, Souvenir…), il est défini dans [GLOSSARY.md](../GLOSSARY.md).
 
 ## Sommaire
 
@@ -20,13 +20,13 @@ Le vocabulaire (Tour de décision, Verdict, Signal, Ordre, Souvenir…) est déf
 12. [Le Rejeu sans fuite du futur](#12-le-rejeu-sans-fuite-du-futur)
 13. [La mémoire : schéma de la base](#13-la-mémoire--schéma-de-la-base)
 14. [Le tableau de bord et sa sécurité](#14-le-tableau-de-bord-et-sa-sécurité)
-15. [Principes de conception](#15-principes-de-conception)
+15. [Les principes que je me suis fixés](#15-les-principes-que-je-me-suis-fixés)
 
 ---
 
 ## 1. Vue d'ensemble
 
-Le bot est un seul programme Python (`orchestrateur.py`). Il parle à des services externes, mais **toutes les décisions finales et tous les garde-fous sont dans son code**. Les IA ne font que proposer.
+Tout tourne dans un seul programme Python, `orchestrateur.py`. Il discute avec plusieurs services, mais j'ai gardé une règle de base : les IA proposent, et c'est le code qui décide. Les garde-fous ne sont jamais confiés à un modèle.
 
 ```mermaid
 flowchart LR
@@ -64,18 +64,18 @@ flowchart LR
     BOT -- "ordres signés HMAC" --> BIN
 ```
 
-| Service | Rôle | Obligatoire |
+| Service | À quoi il sert | Indispensable ? |
 |---|---|---|
-| OmniRoute | Routeur local vers des dizaines d'IA gratuites, une seule adresse compatible OpenAI | Oui |
-| Ollama | IA locales (embeddings `nomic-embed-text`, modèles Ministral) | Conseillé |
-| Binance public | Prix en direct et historiques, sans clé | Oui |
-| Binance Testnet | Ordres en faux argent (clé gratuite) | Pour trader |
+| OmniRoute | Donne accès à des dizaines d'IA gratuites depuis une seule adresse, au format OpenAI | Oui |
+| Ollama | Fait tourner des IA sur le PC (la mémoire avec `nomic-embed-text`, les petites tâches avec Ministral) | Conseillé |
+| Binance public | Les prix en direct et l'historique, sans clé | Oui |
+| Binance Testnet | Les ordres en argent fictif (la clé est gratuite) | Pour trader |
 
 ---
 
 ## 2. Organisation du code
 
-Le dossier `systeme/` contient environ 50 modules. Ils se rangent en six familles :
+`systeme/` compte une cinquantaine de modules. Je les range dans ma tête en six familles : le marché, les sources, la décision, l'exécution, l'apprentissage et le socle commun.
 
 ```mermaid
 flowchart TB
@@ -152,21 +152,21 @@ flowchart TB
 
 ## 3. La boucle principale
 
-`orchestrateur.py` déclare une liste de tâches (`systeme/taches.py`). Chaque tâche a un intervalle et, parfois, une condition. Une tâche qui plante est notée dans le journal des erreurs sans arrêter les autres.
+`orchestrateur.py` tient une liste de tâches (voir `systeme/taches.py`). Chacune a son intervalle et parfois une condition pour se lancer. Si une tâche plante, l'erreur part dans le journal et les autres continuent.
 
-| Tâche | Intervalle | Ce qu'elle fait |
+| Tâche | Fréquence | Rôle |
 |---|---|---|
 | commandes de la ville | à chaque tour | Exécute les boutons cliqués dans le tableau de bord |
 | relecture des réglages | 5 s | Recharge `config.json` sans redémarrer |
-| vidéos déposées | 30 s | Analyse les fichiers mis dans `videos/a-analyser` |
+| vidéos déposées | 30 s | Analyse ce qui est déposé dans `videos/a-analyser` |
 | relevé des prix | 30 s | Garde les prix pour les courbes |
-| suivi des ordres | 60 s | Suit les ordres Binance vivants (seulement s'il y en a) |
-| surveillance des positions | 5 min | Vérifie stop, objectif et sorties |
+| suivi des ordres | 60 s | Suit les ordres Binance en cours, s'il y en a |
+| surveillance des positions | 5 min | Vérifie le stop, l'objectif et les sorties |
 | évaluation | 15 min | Clôture les Signaux et écrit les leçons |
-| résultat des Verdicts | 10 min | Note les Verdicts de plus de 73 h |
+| résultat des Verdicts | 10 min | Note les Verdicts qui ont plus de 73 h |
 | actualités, veille vidéo | réglable | Lit les flux et les chaînes suivies |
-| sauvegarde du jour | 1 fois par jour | Copie la base |
-| **débat** | selon le rythme | Lance un Tour de décision |
+| sauvegarde du jour | une fois par jour | Copie la base |
+| débat | selon le rythme | Lance un Tour de décision |
 
 ```mermaid
 flowchart TD
@@ -182,13 +182,13 @@ flowchart TD
     H["Mouvement brusque<br/>1,5 % en 15 min"] -. "débat anticipé" .-> D
 ```
 
-Un **surveillant** (`systeme/surveillant.py`, tâche planifiée Windows) relance le bot s'il ne bat plus.
+Pour le cas où le bot s'arrête, un petit surveillant (`systeme/surveillant.py`, lancé par le planificateur de tâches Windows) le relance quand il ne donne plus signe de vie.
 
 ---
 
 ## 4. Le Tour de décision
 
-Un Tour de décision (`systeme/tour_decision.py`, fonction `jouer`) enchaîne toutes les étapes, de la photo du marché à l'ordre. Il ne lève jamais d'exception : tout est rangé dans un objet `Resultat`.
+C'est la fonction `jouer` de `systeme/tour_decision.py`. Elle fait tout le trajet, de la photo du marché jusqu'à l'ordre. Je l'ai écrite pour qu'elle ne plante jamais : quoi qu'il arrive, elle range ce qui s'est passé dans un objet `Resultat`.
 
 ```mermaid
 sequenceDiagram
@@ -230,13 +230,13 @@ sequenceDiagram
 
 ## 5. Le Débat
 
-Le Débat (`systeme/debat.py`) réunit trois rôles, chacun joué par une IA différente :
+Le débat (`systeme/debat.py`) met en scène trois rôles, et je fais en sorte que ce soit trois IA différentes :
 
-- **Avocat haussier** : le meilleur dossier honnête pour acheter.
-- **Avocat baissier** : le meilleur dossier pour ne pas acheter ou sortir.
-- **Juge** : pèse les preuves et rend un Verdict `ACHAT`, `ATTENDRE` (par défaut) ou `SORTIR`, avec une confiance entre 0 et 1.
+- l'avocat haussier, qui monte le meilleur dossier honnête pour acheter ;
+- l'avocat baissier, qui monte celui pour ne pas acheter, ou pour sortir ;
+- le juge, qui pèse le tout et répond `ACHAT`, `ATTENDRE` ou `SORTIR`, avec une confiance entre 0 et 1. Quand il hésite, c'est `ATTENDRE`.
 
-Le dossier envoyé aux IA réunit le marché, la position, les actualités, les analyses vidéo, la recherche web, les taux de base historiques, les **Souvenirs** ressemblants et les **Règles apprises**. Sa taille est bornée (18 000 caractères par défaut).
+Ils reçoivent tous le même dossier : le marché, la position en cours, les actualités, les analyses de vidéos, des recherches web, les taux de base historiques, les Souvenirs qui ressemblent à la situation et les Règles apprises. Je limite sa taille (18 000 caractères par défaut), sinon les IA gratuites saturent.
 
 ```mermaid
 flowchart TD
@@ -262,13 +262,13 @@ flowchart TD
     ATT --> FIN(["Verdict enregistré<br/>table debats"])
 ```
 
-Chaque réponse d'IA est **validée par le code** (JSON strict, champs et bornes vérifiés). Une réponse illisible est redemandée, puis le rôle passe à une autre IA. L'avis seul du juge sert à mesurer ce que le débat apporte vraiment.
+Toutes les réponses des IA passent par une vérification dans le code (JSON strict, champs et bornes). Si une réponse est illisible, je la redemande, puis je passe à une autre IA. L'avis que le juge donne seul, avant le débat, me sert à mesurer ce que le débat apporte vraiment.
 
 ---
 
 ## 6. Choix des IA et mode économie
 
-`systeme/llm.py` choisit l'IA de chaque rôle parmi une liste par niveau (`rapide`, `standard`, `fort`, `vision`). `systeme/sante_ia.py` tient les statistiques de chaque IA, et `systeme/rythme.py` décide du rythme des débats.
+Pour chaque rôle, `systeme/llm.py` choisit une IA dans une liste par niveau (`rapide`, `standard`, `fort`, `vision`). `systeme/sante_ia.py` garde les statistiques de chaque modèle, et `systeme/rythme.py` règle la fréquence des débats.
 
 ```mermaid
 flowchart LR
@@ -283,20 +283,20 @@ flowchart LR
     SUIV --> APPEL
 ```
 
-**Mode économie automatique** : quand une grande part des IA échoue ou est en pause, `rythme.py` espace les débats de routine. Dès qu'elles répondent de nouveau, le rythme normal revient. Un mouvement brusque du marché déclenche quand même un débat.
+Le mode économie est né d'un vrai problème : avec les IA gratuites, il y a des moments où une bonne partie des modèles échoue ou est en pause. Dans ce cas, `rythme.py` espace les débats de routine, puis revient au rythme normal dès que ça répond de nouveau. Un gros mouvement de marché déclenche quand même un débat.
 
 | Mode | Avocats | Juge | Juge d'appel |
 |---|---|---|---|
 | `economie` | rapide | standard | fort |
 | `equilibre` | standard | fort | fort |
 | `qualite` | fort | fort | fort |
-| `auto` | économie en routine, équilibre quand le marché bouge fort | | |
+| `auto` | économie en temps normal, équilibre quand le marché bouge fort | | |
 
 ---
 
 ## 7. Du Verdict au Signal : les garde-fous
 
-`signaux.calculer` est une **fonction pure** : elle reçoit le Verdict, le marché, les règles et la position, et renvoie soit un plan d'ordre, soit la raison du refus. Aucune IA ne peut changer ces seuils.
+C'est la partie dont je suis le plus content. `signaux.calculer` est une fonction pure : elle prend le Verdict, le marché, les règles et la position, et rend soit un plan d'ordre, soit la raison du refus. Aucune IA ne peut modifier ces seuils.
 
 ```mermaid
 flowchart TD
@@ -323,13 +323,13 @@ flowchart TD
     META -- oui --> SIG(["Signal ACHAT<br/>table signaux"])
 ```
 
-**Espérance** : `E = p × gain_net − (1 − p) × perte_nette`, en multiples du risque (R), frais Binance compris (0,1 % par côté). Spot uniquement : ni levier, ni vente à découvert.
+Pour l'espérance, je calcule `E = p × gain_net − (1 − p) × perte_nette`, en multiples du risque (R), avec les frais Binance (0,1 % à l'achat et à la vente). Le bot reste en spot : pas de levier, pas de vente à découvert.
 
 ---
 
 ## 8. Cycle de vie d'un Signal
 
-Les passages entre statuts sont listés dans `registre_signaux.TRANSITIONS`. Un passage non prévu est refusé par la base elle-même (`update ... where statut in (...)`).
+Les changements de statut autorisés sont listés dans `registre_signaux.TRANSITIONS`. Un passage qui n'est pas prévu est refusé directement par la base (`update ... where statut in (...)`), ce qui évite les états bizarres.
 
 ```mermaid
 stateDiagram-v2
@@ -348,13 +348,13 @@ stateDiagram-v2
     CLOTURE --> [*]
 ```
 
-À chaque clôture, l'Évaluateur (`systeme/evaluateur.py`) calcule le résultat en R et écrit une leçon (voir partie 10).
+À chaque clôture, l'évaluateur (`systeme/evaluateur.py`) calcule le résultat en R et en tire une leçon (voir partie 10).
 
 ---
 
 ## 9. Cycle de vie d'un Ordre Binance
 
-`systeme/ordres.py` est le **seul** module qui parle à l'API d'ordres. Ses statuts sont listés dans `ordres.TRANSITIONS`, et un `assert` vérifie au chargement qu'aucun statut n'est oublié.
+Un seul module parle à l'API d'ordres de Binance : `systeme/ordres.py`. Ses statuts sont listés dans `ordres.TRANSITIONS`, et un `assert` vérifie au chargement que je n'en ai oublié aucun.
 
 ```mermaid
 stateDiagram-v2
@@ -380,16 +380,16 @@ stateDiagram-v2
     FERME --> [*]
 ```
 
-**Contrôles avant envoi** (`verifier_avant_envoi`) : montant maximum (200 USDT par défaut), écart entre le prix prévu et le prix actuel (0,5 % maximum), solde suffisant, clés présentes. Les requêtes sont signées en HMAC-SHA256 avec les clés lues dans les variables d'environnement.
+Avant d'envoyer, `verifier_avant_envoi` contrôle le montant maximum (200 USDT par défaut), l'écart entre le prix prévu et le prix actuel (0,5 % au plus), le solde et la présence des clés. Les requêtes sont signées en HMAC-SHA256, avec des clés lues dans les variables d'environnement.
 
 > [!IMPORTANT]
-> En argent réel, le passage `A_VALIDER → ENVOYE` n'existe **que** depuis un clic humain dans le tableau de bord (`valider(oid, par=...)`, paramètre `par` obligatoire). Ce garde-fou est dans le code, pas dans une IA.
+> En argent réel, le passage `A_VALIDER → ENVOYE` n'existe que depuis un clic humain dans le tableau de bord (`valider(oid, par=...)`, où `par` est obligatoire). C'est dans le code, aucune IA ne peut le contourner.
 
 ---
 
 ## 10. L'apprentissage
 
-Le bot apprend par plusieurs boucles de rétroaction. Elles partent toutes des **résultats mesurés sur les vrais prix**, jamais du jugement d'une IA sur elle-même.
+Le bot apprend par plusieurs boucles. Elles partent toutes des résultats mesurés sur les vrais prix. Je n'ai jamais voulu qu'une IA juge son propre travail.
 
 ```mermaid
 flowchart LR
@@ -427,22 +427,22 @@ flowchart LR
     META -- "peut bloquer un achat" --> SIG
 ```
 
-| Mécanisme | Fichier | Démarre | Effet |
+| Mécanisme | Fichier | Quand ça démarre | Ce que ça fait |
 |---|---|---|---|
-| Souvenirs | `souvenirs.py` | Toujours | Trois couches (court, moyen, long terme), comme dans l'article FinMem. Leur importance vient des résultats. Les plus proches sont retrouvés par similarité vectorielle. |
-| Leçon d'occasion manquée | `resultat.py` | Toujours | Un `ATTENDRE` suivi d'une hausse jusqu'à l'objectif crée une leçon, écrite par le code. |
-| Règles apprises | `regles.py` | 3 cas concordants | Règles « bonne » ou « à éviter » par sens, régime et tranche d'ADX. Elles naissent et meurent selon les résultats. |
-| Calibration | `resultat.py` | 30 notes par juge | La chance de gain `p` est plafonnée par le taux réel observé pour ce juge à cette confiance. |
-| Choix du juge | `llm.py` | 30 notes par juge | Un juge dont le score de Brier est mauvais passe après les autres. |
-| Méta-étiquetage | `apprentissage.py` | 300 notes, et seulement s'il bat la base en test « marche en avant » | Un modèle apprend quand suivre le juge. Il ne peut que bloquer un achat. |
+| Souvenirs | `souvenirs.py` | Tout de suite | Trois couches (court, moyen et long terme), comme dans l'article FinMem. Leur importance dépend des résultats. Le bot retrouve les plus proches par similarité. |
+| Leçon d'occasion manquée | `resultat.py` | Tout de suite | Un `ATTENDRE` suivi d'une montée jusqu'à l'objectif donne une leçon, écrite par le code. |
+| Règles apprises | `regles.py` | À 3 cas concordants | Des règles « bonne » ou « à éviter » selon le sens, le régime et la force de la tendance (ADX). Elles apparaissent et disparaissent selon les résultats. |
+| Calibration | `resultat.py` | À 30 notes par juge | La chance de gain `p` est plafonnée par le taux de réussite réel de ce juge, à ce niveau de confiance. |
+| Choix du juge | `llm.py` | À 30 notes par juge | Un juge avec un mauvais score de Brier passe après les autres. |
+| Méta-étiquetage | `apprentissage.py` | À 300 notes, s'il bat la base en test « marche en avant » | Un modèle apprend quand suivre le juge. Il ne peut que bloquer un achat. |
 
-Quand un seuil est atteint, le bot prévient une seule fois : une ligne `🔔 IMPORTANT` dans le journal, une alerte dans la ville et une ligne dans `A FAIRE - IMPORTANT.md`.
+Quand un de ces seuils est atteint, le bot me prévient une seule fois : une ligne `🔔 IMPORTANT` dans le journal, une alerte dans la ville et une ligne dans `A FAIRE - IMPORTANT.md`.
 
 ---
 
 ## 11. Notation des Verdicts : la triple barrière
 
-Chaque Verdict, même `ATTENDRE`, est noté 72 h après le débat avec la méthode des **trois barrières** (López de Prado). On simule un achat au prix du débat sur les bougies de 1 minute qui suivent.
+Chaque Verdict est noté 72 h après le débat, y compris les `ATTENDRE`. J'utilise la méthode des trois barrières de López de Prado : on simule un achat au prix du débat et on suit les bougies d'une minute qui viennent ensuite.
 
 ```mermaid
 flowchart TD
@@ -460,15 +460,15 @@ flowchart TD
     JB --> T
 ```
 
-Le résultat `r` est **net de frais** et exprimé en multiples du risque. La même fonction (`resultat.r_net`) sert partout : Évaluateur, Rejeu, taux de base et modèle appris. Il n'y a donc qu'une seule définition du « bon résultat ».
+Le résultat `r` est calculé net de frais, en multiples du risque. Une seule fonction le calcule (`resultat.r_net`), et elle sert partout : l'évaluateur, le rejeu, les taux de base et le modèle appris. Comme ça, il n'existe qu'une seule définition d'un « bon résultat ».
 
-**Calibration** : pour chaque juge, on compare la chance annoncée (la confiance pour `ACHAT`, `1 − confiance` sinon) au taux réel de réussite, avec le score de Brier : `moyenne de (p − résultat)²`. Plus il est bas, mieux le juge sait ce qu'il sait.
+Pour la calibration, je compare la chance annoncée par chaque juge (sa confiance pour un `ACHAT`, `1 − confiance` sinon) à ce qui s'est vraiment passé, avec le score de Brier : la moyenne de `(p − résultat)²`. Plus il est bas, mieux le juge connaît ses propres limites.
 
 ---
 
 ## 12. Le Rejeu sans fuite du futur
 
-`systeme/rejeu.py` refait des débats à des dates passées. Tout ce que voit l'IA est coupé à la date rejouée.
+`systeme/rejeu.py` refait des débats à des dates passées. L'erreur classique, c'est de laisser l'IA voir des informations postérieures à la date rejouée. Ici, tout ce qu'elle voit est coupé à cette date.
 
 ```mermaid
 sequenceDiagram
@@ -489,13 +489,13 @@ sequenceDiagram
     Note over R,N: Aucun Signal ni Ordre n'est créé pendant un Rejeu
 ```
 
-Les statistiques sont honnêtes : Sharpe dégonflé par le nombre d'essais, probabilité que le Sharpe soit positif (PSR), comparaison avec « acheter et garder » (`systeme/evaluation.py`, `systeme/statistiques.py`).
+Côté statistiques, je ne voulais pas me raconter d'histoires : Sharpe dégonflé selon le nombre d'essais, probabilité que le Sharpe soit vraiment positif (PSR), et comparaison avec « acheter et garder » (`systeme/evaluation.py`, `systeme/statistiques.py`).
 
 ---
 
 ## 13. La mémoire : schéma de la base
 
-Tout est dans `donnees/memoire.sqlite` (jamais publié). Les tables principales :
+Tout est stocké dans `donnees/memoire.sqlite`, qui n'est pas dans le dépôt. Voici les tables principales :
 
 ```mermaid
 erDiagram
@@ -572,13 +572,13 @@ erDiagram
     }
 ```
 
-Les appels aux IA sont notés dans `appels` (modèle, rôle, succès, durée). Autres tables : `actualites`, `sources_vues`, `rejeux`, `essais`, `mesures`, `comptabilite`, `consommation`, `peur_avidite`, `rappels`, `souvenirs_attente`, `meta`.
+Les appels aux IA sont notés dans la table `appels` (modèle, rôle, succès, durée). Il y a aussi `actualites`, `sources_vues`, `rejeux`, `essais`, `mesures`, `comptabilite`, `consommation`, `peur_avidite`, `rappels`, `souvenirs_attente` et `meta`.
 
 ---
 
 ## 14. Le tableau de bord et sa sécurité
 
-`systeme/ville.py` sert le tableau de bord (vue 3D, placements, contrôle). Il n'écoute que sur `127.0.0.1`.
+`systeme/ville.py` sert le tableau de bord : la vue 3D, les placements et la page de contrôle. Il n'écoute que sur `127.0.0.1`. Comme c'est aussi là qu'on valide les ordres réels, je l'ai protégé sérieusement.
 
 ```mermaid
 sequenceDiagram
@@ -599,24 +599,24 @@ sequenceDiagram
     O-->>V: Ordre ENVOYE ou BLOQUE
 ```
 
-| Protection | Contre |
+| Protection | Ce qu'elle empêche |
 |---|---|
-| Écoute sur `127.0.0.1` seulement | Accès depuis le réseau |
-| Vérification de l'en-tête `Host` | DNS rebinding |
-| Jeton secret dans un en-tête | Requêtes d'autres sites (CSRF) |
-| `Content-Type: application/json` obligatoire | Formulaires piégés |
-| Liste fermée d'actions | Actions imprévues |
-| CSP avec nonce, `X-Frame-Options: DENY` | Scripts injectés (XSS), clickjacking |
-| Fichiers en liste blanche | Lecture de fichiers hors du dossier |
+| Écoute sur `127.0.0.1` uniquement | L'accès depuis le réseau |
+| Vérification de l'en-tête `Host` | Le DNS rebinding |
+| Jeton secret dans un en-tête | Les requêtes venues d'autres sites (CSRF) |
+| `Content-Type: application/json` obligatoire | Les formulaires piégés |
+| Liste fermée d'actions | Les actions non prévues |
+| CSP avec nonce, `X-Frame-Options: DENY` | Les scripts injectés (XSS) et le clickjacking |
+| Liste blanche de fichiers | La lecture de fichiers hors du dossier |
 
 ---
 
-## 15. Principes de conception
+## 15. Les principes que je me suis fixés
 
-1. **Les IA proposent, le code décide.** Garde-fous, tailles, espérance et envoi d'ordre sont en Python, testés.
-2. **Par défaut : ne rien faire.** `ATTENDRE` est le Verdict par défaut. Une IA indisponible ou une réponse illisible mène à ne pas trader.
-3. **Une seule définition de chaque chose.** Un calcul de résultat (`r_net`), une liste de transitions par objet, un module qui parle à Binance (voir l'[ADR 0001](adr/0001-ordres-binance-sans-seam-bourse-commun.md)).
-4. **Rien ne vient du futur.** Toute lecture de données accepte une date limite (`a_la_date`, `avant`).
-5. **Apprendre des résultats, pas des opinions.** Les importances, règles et calibrations viennent de résultats mesurés, jamais d'une IA qui se note elle-même.
-6. **Gratuit d'abord.** Des IA gratuites via OmniRoute, des IA locales via Ollama, un mode économie quand les quotas manquent.
-7. **Tout est testé.** Environ 450 tests automatiques (`python -m unittest discover -s tests`).
+1. Les IA proposent, le code décide. Les garde-fous, la taille des positions, l'espérance et l'envoi d'ordre sont en Python et testés.
+2. Dans le doute, ne rien faire. `ATTENDRE` est la réponse par défaut, et une IA en panne ou une réponse illisible mène à ne pas trader.
+3. Chaque chose est définie à un seul endroit : un seul calcul de résultat (`r_net`), une seule liste de transitions par objet, un seul module qui parle à Binance (voir l'[ADR 0001](adr/0001-ordres-binance-sans-seam-bourse-commun.md)).
+4. Rien ne vient du futur. Toutes les lectures de données acceptent une date limite (`a_la_date`, `avant`).
+5. On apprend des résultats, pas des opinions. Importances, règles et calibrations viennent de résultats mesurés.
+6. Le gratuit d'abord : IA gratuites via OmniRoute, IA locales via Ollama, et un mode économie quand les quotas manquent.
+7. Tout est testé : environ 450 tests (`python -m unittest discover -s tests`).
